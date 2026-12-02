@@ -1,9 +1,128 @@
 (function () {
+  var COPY_ICON_SVG =
+    '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' +
+    '<rect x="8" y="8" width="12" height="12" rx="2"></rect>' +
+    '<path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg>';
+  var CHECK_ICON_SVG =
+    '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M20 6 9 17l-5-5"></path></svg>';
+  var COPY_FEEDBACK_RESET_MS = 2000;
+
   function escapeHtml(text) {
     return String(text)
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");
+  }
+
+  function extractLanguage(className) {
+    const match = /(?:^|\s)language-([^\s]+)/.exec(String(className || ""));
+    return match ? match[1] : "";
+  }
+
+  function stripTrailingNewline(text) {
+    return String(text || "").replace(/\n$/, "");
+  }
+
+  function copyWithExecCommand(text) {
+    const previousFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.readOnly = true;
+    // Stay off-screen without display:none (which blocks selection), avoid scroll
+    // jumps, and keep a normal font size so iOS does not zoom on focus.
+    textarea.style.position = "fixed";
+    textarea.style.top = "0";
+    textarea.style.left = "0";
+    textarea.style.opacity = "0";
+    textarea.style.pointerEvents = "none";
+    textarea.style.fontSize = "16px";
+    (document.body || document.documentElement).appendChild(textarea);
+    try {
+      textarea.focus({ preventScroll: true });
+      textarea.select();
+      textarea.setSelectionRange(0, text.length);
+      return document.execCommand("copy");
+    } catch (err) {
+      return false;
+    } finally {
+      textarea.remove();
+      if (previousFocus) previousFocus.focus({ preventScroll: true });
+    }
+  }
+
+  // navigator.clipboard only exists in secure contexts; the execCommand fallback
+  // also covers plain HTTP (e.g. LAN access). Both must run inside the click's
+  // user gesture, so copyText has to be invoked synchronously from handlers.
+  function copyText(text) {
+    const clipboard = typeof navigator !== "undefined" ? navigator.clipboard : null;
+    if (!clipboard || typeof clipboard.writeText !== "function") {
+      return Promise.resolve(copyWithExecCommand(text));
+    }
+    return clipboard.writeText(text).then(
+      () => true,
+      () => copyWithExecCommand(text)
+    );
+  }
+
+  // Wrap fenced code blocks in a .code-block container with a header (language
+  // label + copy button). Must run before Mermaid replaces .language-mermaid
+  // blocks with rendered diagrams, so those are skipped here.
+  function enhanceCodeBlocks(rootEl) {
+    rootEl.querySelectorAll(".markdown pre > code").forEach((code) => {
+      const pre = code.parentElement;
+      const parent = pre && pre.parentElement;
+      if (!pre || !parent) return;
+      if (code.classList.contains("language-mermaid")) return;
+      if (pre.closest(".code-block") || code.closest(".katex")) return;
+
+      const container = document.createElement("div");
+      container.className = "code-block";
+
+      const header = document.createElement("div");
+      header.className = "code-header";
+
+      const langLabel = document.createElement("span");
+      langLabel.className = "code-lang";
+      langLabel.textContent = extractLanguage(code.className);
+
+      const actions = document.createElement("div");
+      actions.className = "code-actions";
+
+      const feedback = document.createElement("span");
+      feedback.className = "code-feedback";
+      feedback.setAttribute("role", "status");
+
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "code-copy";
+      copyBtn.setAttribute("aria-label", "复制代码");
+      copyBtn.setAttribute("title", "复制代码");
+      copyBtn.innerHTML = COPY_ICON_SVG;
+
+      let resetTimer = null;
+      copyBtn.addEventListener("click", () => {
+        copyText(stripTrailingNewline(pre.textContent)).then((copied) => {
+          feedback.textContent = copied ? "已复制" : "复制失败";
+          copyBtn.innerHTML = copied ? CHECK_ICON_SVG : COPY_ICON_SVG;
+          if (resetTimer !== null) clearTimeout(resetTimer);
+          resetTimer = setTimeout(() => {
+            resetTimer = null;
+            feedback.textContent = "";
+            copyBtn.innerHTML = COPY_ICON_SVG;
+          }, COPY_FEEDBACK_RESET_MS);
+        });
+      });
+
+      actions.appendChild(feedback);
+      actions.appendChild(copyBtn);
+      header.appendChild(langLabel);
+      header.appendChild(actions);
+      container.appendChild(header);
+      parent.insertBefore(container, pre);
+      container.appendChild(pre);
+    });
   }
 
   function toFilePath(rawPath) {
@@ -82,6 +201,8 @@
       viewerEl.querySelectorAll(selector).forEach((node) => {
         if (!node || !node.parentElement) return;
         if (node.closest(".katex")) return;
+        // Skip code-block chrome (e.g. copy-button icons); never wide content.
+        if (node.closest(".code-block")) return;
         if (node.closest("." + wrapperClass)) return;
         const wrapper = document.createElement("div");
         wrapper.className = wrapperClass;
@@ -244,6 +365,7 @@
           throwOnError: false,
         });
       }
+      enhanceCodeBlocks(viewerEl);
       renderMermaidDiagrams();
       enhanceWideContent();
     };
@@ -628,6 +750,8 @@
       createMarkedParser,
       resolveInitialCollapsed,
       getCollapseAllState,
+      extractLanguage,
+      stripTrailingNewline,
     };
   }
 })();
