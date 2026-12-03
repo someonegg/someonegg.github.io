@@ -136,3 +136,10 @@ InfoQ 文章准确捕捉了本次多方联动的新闻脉络，也负责任地�
 - **CIRG (Cryptography Incident Review Group)**: *Initial Assessment of Anthropic Lattice Cryptography Papers* (Nov 30, 2026)
 - **Google Quantum AI & Oratomic**: *ECDLP-256 Quantum Resource Estimation Studies* (March 2026)
 - **Filippo Valsorda / Jason A. Donenfeld (WireGuard) / Cloudflare Radar**: 2026 年 12 月技术分析与部署统计
+
+---
+
+## 七、延伸阅读
+
+- 工程协议与 PQC 概念解析：[从经典公钥到后量子密码（PQC）：现代加密体系核心概念解析](2026-12-03-pqc-cryptography-concepts-guide.md) —— 系统拆解本文涉及的 DH/ECDH、RSA/ECDSA/EdDSA、HNDL、ML-KEM/ML-DSA、哈希签名、RFC 10024 混合模式及 WireGuard PSK、MTC、CBOM 等工程概念。
+- 理论与数学底座：[现代密码学介绍：五个世界与公钥体系的数学底座](2026-11-27-cryptography-math-and-five-worlds.md) —— 深入梳理 P/NP/BQP、Impagliazzo 五个世界以及 RSA、ECC、LWE 格密码的完整数学推导。

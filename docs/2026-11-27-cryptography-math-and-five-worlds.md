@@ -430,4 +430,3 @@ Shor 算法之所以能击穿 RSA 与 ECC，是因为它利用量子傅里叶变
 ## 参考延伸
 
 - 工程协议与 PQC 迁移概念手册：[从经典公钥到后量子密码（PQC）：现代加密体系核心概念解析](2026-12-03-pqc-cryptography-concepts-guide.md) —— 承接本文底座，展开 TLS 1.3 / SSH / VPN / PKI 中的实际协议机制、HNDL 威胁与混合 PQC 落地。
-- 2026 年 12 月事件研判：[2026 年 12 月后量子密码（PQC）紧急迁移事件综合评估报告](2026-12-03-pqc-assessment-report.md) —— 结合 NSA PP-26-4956、Anthropic 格密码论文与八大科技巨头声明的实时分析。

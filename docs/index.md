@@ -60,8 +60,8 @@
 
 ## DS
 
-- [[2026-12-03-pqc-cryptography-concepts-guide.md]] 从经典公钥到后量子密码（PQC）：现代加密体系核心概念解析
 - [[2026-12-03-pqc-assessment-report.md]] 2026 年 12 月后量子密码（PQC）紧急迁移事件综合评估报告
+- [[2026-12-03-pqc-cryptography-concepts-guide.md]] 从经典公钥到后量子密码（PQC）：现代加密体系核心概念解析
 - [[2026-11-27-cryptography-math-and-five-worlds.md]] 现代密码学介绍：五个世界与公钥体系的数学底座
 - [[2026-11-22-data-recovery-and-secure-erase.md]] 数据误删恢复和安全擦除
 - [[2026-11-18-ransomware-incident-lessons.md]] 数据库勒索事件处置指南
