@@ -656,6 +656,21 @@
         return options.initialFileFallback;
       }
 
+      if (options.preferLatestDatedFile) {
+        let latestDate = "";
+        let latestFile = null;
+        for (const group of groups) {
+          for (const { file } of group.items) {
+            const date = file.split("/").pop().match(/^\d{4}-\d{2}-\d{2}(?=-|\.md$)/)?.[0];
+            if (date && date > latestDate) {
+              latestDate = date;
+              latestFile = file;
+            }
+          }
+        }
+        if (latestFile) return latestFile;
+      }
+
       if (groups.length > 0 && groups[0].items.length > 0) {
         return groups[0].items[0].file;
       }
