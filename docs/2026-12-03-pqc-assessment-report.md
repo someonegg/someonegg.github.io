@@ -3,8 +3,7 @@
 > **评估基准日期**：2026 年 12 月 3 日  
 > **核心分析对象**：
 > 1. 美国国家安全局（NSA）网络安全公告 **PP-26-4956（Ver 1.0, Dec 2026）**《*Immediate Actions to Push Toward Post-Quantum*》（7 页原文）
-> 2. InfoQ / AI 前线微信文章《*突发！Anthropic、OpenAI 等八大科技巨头罕见联合声明，HTTPS、SSH 背后加密方法恐被破解*》
-> 3. 关联英文一手资料：ONCD/NSA/CISA 联合声明、八大科技巨头联合声明、白宫行政令 **EO 14412**、**IETF RFC 10024**、Anthropic 11 月 30 日格密码论文与 **CIRG** 独立评估、Google Quantum AI / Oratomic 2026 年 3 月研究、Filippo Valsorda 与密码学界争论、WireGuard v2 声明及 Cloudflare/OpenSSH 2026 部署数据。
+> 2. 关联英文一手资料：ONCD/NSA/CISA 联合声明、八大科技巨头联合声明、白宫行政令 **EO 14412**、**IETF RFC 10024**、Anthropic 11 月 30 日格密码论文与 **CIRG** 独立评估、Google Quantum AI / Oratomic 2026 年 3 月研究、Filippo Valsorda 与密码学界争论、WireGuard v2 声明及 Cloudflare/OpenSSH 2026 部署数据。
 
 ---
 
@@ -50,9 +49,9 @@ flowchart LR
 
 ---
 
-## 三、原始材料深度解读与偏差评估
+## 三、NSA 迁移指引与商用技术栈就绪度
 
-### 3.1 NSA 公告 PP-26-4956（原文核心拆解）
+### 3.1 NSA 公告的六步迁移框架
 
 NSA 原文（共 7 页）并非恐慌性危机通报，而是一份高度工程化、按“**最快见效、覆盖最广（quick wins with the broadest reach first）**”排序的行动手册，紧扣 **EO 14412** 与 **CNSS Policy 15（2025 年 3 月版）**：
 
@@ -63,36 +62,19 @@ NSA 原文（共 7 页）并非恐慌性危机通报，而是一份高度工程�
 5. **通过软硬件更新开启 PQC**：优先为面向公网、广泛部署及共享基础设施打补丁以解锁原生 PQC；**升级后必须强制仅使用合规配置，严禁保留非 PQC 默认回退**；对无补丁产品向供应商发出 PQC 就绪度问询（引用 ASD/CISA/NSA 2026 联合采购指南）。
 6. **不可升级系统的分级处置与实时监测**：制定 POA&M（行动与里程碑计划）或硬件换代计划，过渡期可升至 CNSA 1.0；实施网络隔离与流量路径限制；**部署实时流量检测（live traffic detection）**持续识别并清零残余弱密码流量。
 
-#### CNSA 2.0 vs. 商用主流生态参数差异（重要区分）
+### 3.2 NSS 合规要求与商用部署基线
 
 | 能力域 | NSA CNSA 2.0 强制要求（NSS 适用） | 互联网商用主流实践（2026 现状） | 评估说明 |
 | :--- | :--- | :--- | :--- |
 | **密钥协商（KEM）** | `ML-KEM-1024`（FIPS 203，纯 PQ） | `X25519MLKEM768`（RFC 10024 混合） | 商用生态兼顾性能与双保险；NSA 针对 NSS 要求最高安全等级（Category 5）。 |
 | **通用数字签名** | `ML-DSA-87`（FIPS 204） | 过渡期仍以 RSA/ECDSA 为主，逐步试点 ML-DSA / MTC | 公网 WebPKI 证书链 PQC 化因证书体积膨胀，进度滞后于密钥协商。 |
-| **固件/软件签名** | `ML-DSA-87` 或有状态哈希签名 `LMS` / `XMSS`（推荐 LMS SHA-256/192） | 逐步引入 ML-DSA 或 LMS/XMSS | 硬件信任根极难事后修补，是采购阶段最高优先级。 |
+| **固件/软件签名** | `ML-DSA-87` 或有状态哈希签名 `LMS` / `XMSS`（推荐 LMS SHA-256/192） | 逐步引入 ML-DSA 或 LMS/XMSS | 采购时应确认设备信任根支持的验签算法。 |
 | **备用签名（SLH-DSA）** | **不强制**（未纳入 CNSA 2.0 必选） | NIST FIPS 205 作为无状态哈希备份标准 | 若未来格密码出现非预期突破，SLH-DSA 与 LMS/XMSS 是关键逃生通道。 |
 | **过渡经典基线（CNSA 1.0）** | `AES-256`、`SHA-384`、`P-384`、`RSA/DH ≥ 3072` | 仍大量存在 `P-256`、`X25519`、`Ed25519`、`RSA-2048` | 普通企业无需盲目照搬 CNSA 1.0 的纯经典 P-384，应直接迈向 RFC 10024 混合 PQC。 |
 
-### 3.2 对 InfoQ 微信文章的客观核验与纠偏
+### 3.3 商用技术栈的部署进度与瓶颈（2026 年 12 月）
 
-InfoQ 文章准确捕捉了本次多方联动的新闻脉络，也负责任地标注了“256 位 ECC 告急”来自 Filippo Valsorda 的技术推演而非官方原文，但存在三处需要决策者警惕的**信息偏差与遗漏**：
-
-1. **标题与威胁源的易混淆表述**：
-   - 标题称“HTTPS、SSH 背后加密方法恐被破解”，正文中又将 Anthropic 11 月 30 日的格密码论文与美政府声明紧密串联。容易让非专业读者误以为 Anthropic 论文破解了 HTTPS/SSH。
-   - **事实澄清**：Anthropic 公开的 4 篇论文针对的是**后量子格密码本身**（且需“银河级”量子算力，无实用价值）；真正引发政企联动的是**未公开简报中前沿 AI 实验室私下披露的其他数学进展**、3 月份量子比特估算骤降以及 2027 年 1 月 CNSA 2.0 采购大限的综合压力。
-2. **对 Filippo Valsorda“256 位 ECC 经典破解”推演的平衡研判**：
-   - **推演依据**：NSA 在第 1 节特意点名排查 `P-384/P-521` 之外的椭圆曲线、`EdDSA` 和 `pairing-based cryptography`，结合政府声明未提量子硬件新突破以及 Cloudflare CEO 的严厉措辞，Valsorda 推测 256 位经典椭圆曲线可能在经典算力下面临新弱点。
-   - **反方/审慎观点（如 Haseeb Qureshi 等业内人士）**：
-     - CNSA 1.0 自 **2016 年 10 月** 起就从未批准过 P-256 或 Ed25519（一直要求 P-384 / RSA-3072+），NSA 清单沿用既有 NSS 基线并不必然意味着“新零日突破”；
-     - NSA 原文第 2 节明确认可 **RFC 10024** 混合模式（包含 `X25519MLKEM768` 和 `SecP256r1MLKEM768`），第 3 节脚注甚至仍允许遗留根证书使用 RSA-2048；
-     - 若 256 位 ECC 已被经典计算机实用化破解，美政府不可能发布“不构成即时广泛威胁”的联合安抚声明。
-   - **综合判断**：**不应按“明日即被破解”的末日模式恐慌性断网**，但应将 256 位经典 ECC 视为**安全边际正在快速收窄的过渡算法**——凡是涉及长期机密性（HNDL）或难以在线升级的硬件/协议，必须立即启动向混合 PQC 或纯 PQC 的迁移。
-3. **忽略了生态就绪度的积极现状**：
-   - 微信文章未提及主流浏览器、Cloudflare 和 OpenSSH 在 2026 年底的实际部署进度——事实上，**互联网表层（公网 HTTPS 与新版 SSH）的 PQC 密钥协商已大规模默认开启**，真正的短板在于企业内网、源站、VPN 与长生命周期软硬件。
-
----
-
-## 四、2026 年底主流技术栈 PQC 就绪度评估
+密钥协商的部署进度因链路而异。公网边缘、主流密码库和新版 OpenSSH 已具备较高就绪度，源站和 VPN 仍有覆盖缺口。证书、代码和固件签名需要更新信任链，其中固化在硬件中的信任根最难迁移。
 
 | 基础设施层级 | 代表产品 / 协议 | 2026 年 12 月就绪状态 | 风险暴露与短板 |
 | :--- | :--- | :--- | :--- |
@@ -104,9 +86,9 @@ InfoQ 文章准确捕捉了本次多方联动的新闻脉络，也负责任地�
 
 ---
 
-## 五、分阶段行动建议（面向企业与技术团队）
+## 四、分阶段行动建议（面向企业与技术团队）
 
-结合 NSA PP-26-4956 六步框架与商用互联网最佳实践，建议采取**“先止血防 HNDL、再清查建台账、后攻克 PKI 与硬件信任根”**的三阶段路线：
+依据上一节的迁移框架与部署评估，建议优先加固支持混合密钥协商的入口和运维通道，同时启动资产摸底。随后完善资产清单、流量监控和采购要求，再推进 PKI、签名链与硬件信任根的迁移。
 
 ### 阶段一：0–30 天（快速止血与基线摸底）
 - **公网入口即刻开启混合 PQC TLS 1.3**：检查 CDN、WAF、API 网关与负载均衡器（Nginx/Envoy/HAProxy），升级至支持 OpenSSL 3.5+/BoringSSL/Go 1.24+ 的版本，按 **RFC 10024** 开启 `X25519MLKEM768`（高合规场景同步配置 `SecP384r1MLKEM1024`），关闭 TLS 1.0/1.1 及弱 DH 组。
@@ -125,7 +107,7 @@ InfoQ 文章准确捕捉了本次多方联动的新闻脉络，也负责任地�
 
 ---
 
-## 六、关键参考来源
+## 五、关键参考来源
 
 - **NSA Cybersecurity Advisory (PP-26-4956, Dec 2026 Ver 1.0)**: *Immediate Actions to Push Toward Post-Quantum*。[NSA 发布说明及公告入口](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/)
 - **White House**: *Executive Order 14412 — Securing the Nation Against Advanced Cryptographic Attacks* (June 22, 2026)。[《联邦公报》原文](https://public-inspection.federalregister.gov/2026-12909.pdf)
@@ -139,7 +121,7 @@ InfoQ 文章准确捕捉了本次多方联动的新闻脉络，也负责任地�
 
 ---
 
-## 七、延伸阅读
+## 六、延伸阅读
 
 - 工程协议与 PQC 概念解析：[从经典公钥到后量子密码（PQC）：现代加密体系核心概念解析](2026-12-03-pqc-cryptography-concepts-guide.md) —— 系统拆解本文涉及的 DH/ECDH、RSA/ECDSA/EdDSA、HNDL、ML-KEM/ML-DSA、哈希签名、RFC 10024 混合模式及 WireGuard PSK、MTC、CBOM 等工程概念。
 - 理论与数学底座：[现代密码学介绍：五个世界与公钥体系的数学底座](2026-11-27-cryptography-math-and-five-worlds.md) —— 深入梳理 P/NP/BQP、Impagliazzo 五个世界以及 RSA、ECC、LWE 格密码的完整数学推导。
