@@ -2,7 +2,7 @@
 
 > 面向读者：熟悉 Transformer 与基本线性代数，希望跳出零散的论文与型号列表，用一套统一的数学心智模型理解现代序列架构。  
 > 核心主线：将 Full Attention、Linear Attention、GLA、DeltaNet、Gated DeltaNet / KDA、SSM / Mamba 与 Hybrid 统一为**“可学习的状态机与记忆管理系统”**。  
-> 范围说明：关于 DeltaNet 如何借助 WY 表示将串行 rank-1 更新改写为分块并行（Chunkwise Parallel）矩阵计算，已另行成文，详见 [DeltaNet 中的 WY 变换：从 Delta Rule 到分块并行](2026-09-19-deltanet-wy-transform.md)。
+> 范围说明：关于 DeltaNet 如何借助 WY 表示将串行 rank-1 更新改写为分块并行（Chunkwise Parallel）矩阵计算，已另行成文，详见 [[2026-09-19-deltanet-wy-transform.md|DeltaNet 中的 WY 变换：从 Delta Rule 到分块并行]]。
 
 ---
 
@@ -323,7 +323,7 @@ Delta Rule 同样面临经典持续学习中的 **Stability–Plasticity 权衡*
 1. **非正交键仍会耦合**：更新 $k_2$ 会导致对 $k_1$ 的预测偏移 $\Delta \hat{v}_1 = \beta e_2 (k_2^\top k_1)$，因此它依然受制于 Key 几何结构，不是完美的随机存取内存（RAM）。
 2. **缺乏全局容量回收**：如果某条旧记忆 $k_{\text{old}} \to v_{\text{old}}$ 此后再未出现相似键，Delta Rule 不会主动清除它，它仍会长期占据有限的矩阵容量。
 
-> **关于训练并行化**：将 Delta Rule 改写为 $S_t = S_{t-1}(I - \beta_t k_t k_t^\top) + \beta_t v_t k_t^\top$ 后，串行相乘的 rank-1 变换链会破坏简单累加的并行性。DeltaNet 通过 **WY 表示**将块内所有 rank-1 变换精确压缩为低秩矩阵乘积与小型三角方程，从而恢复 GPU 友好的分块并行计算——完整推导见 [DeltaNet 中的 WY 变换：从 Delta Rule 到分块并行](2026-09-19-deltanet-wy-transform.md)。
+> **关于训练并行化**：将 Delta Rule 改写为 $S_t = S_{t-1}(I - \beta_t k_t k_t^\top) + \beta_t v_t k_t^\top$ 后，串行相乘的 rank-1 变换链会破坏简单累加的并行性。DeltaNet 通过 **WY 表示**将块内所有 rank-1 变换精确压缩为低秩矩阵乘积与小型三角方程，从而恢复 GPU 友好的分块并行计算——完整推导见 [[2026-09-19-deltanet-wy-transform.md|DeltaNet 中的 WY 变换：从 Delta Rule 到分块并行]]。
 
 ---
 
@@ -394,6 +394,6 @@ New Memory S_t
 
 ## 七、延伸阅读
 
-- [DeltaNet 中的 WY 变换：从 Delta Rule 到分块并行](2026-09-19-deltanet-wy-transform.md) —— 衔接本文第五节，完整推导 Delta Rule 的分块并行化与三角耦合矩阵 $T$。
-- [2026 KV Cache 工程实践指南](2026-04-14-kv-cache-engineering-guide.md) —— 聚焦显式记忆层（KV Cache）在推理系统中的显存与吞吐优化。
-- [Agent 记忆：从原始证据到可复用知识](2026-11-10-agent-engineering-environment-memory.md) —— 聚焦外部长期记忆层在 Agent 工程中的组织与复用。
+- [[2026-09-19-deltanet-wy-transform.md|DeltaNet 中的 WY 变换：从 Delta Rule 到分块并行]] —— 衔接本文第五节，完整推导 Delta Rule 的分块并行化与三角耦合矩阵 $T$。
+- [[2026-04-14-kv-cache-engineering-guide.md|2026 KV Cache 工程实践指南]] —— 聚焦显式记忆层（KV Cache）在推理系统中的显存与吞吐优化。
+- [[2026-11-10-agent-engineering-environment-memory.md|Agent 记忆：从原始证据到可复用知识]] —— 聚焦外部长期记忆层在 Agent 工程中的组织与复用。

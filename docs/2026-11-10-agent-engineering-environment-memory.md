@@ -144,5 +144,5 @@ Agent 需要能够高效使用已经形成的认识，也需要在遇到矛盾�
 
 ## 相关笔记
 
-- [Agent 工程：从可靠执行到持续编排](2026-09-24-agent-engineering-harness-orchestration.md)
-- [从读懂老项目到继承团队经验：AI 原生研发的三层工程](2026-08-20-ai-native-engineering-context-execution-memory.md)
+- [[2026-09-24-agent-engineering-harness-orchestration.md|Agent 工程：从可靠执行到持续编排]]
+- [[2026-08-20-ai-native-engineering-context-execution-memory.md|从读懂老项目到继承团队经验：AI 原生研发的三层工程]]
