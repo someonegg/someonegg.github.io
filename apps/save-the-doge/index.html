@@ -1,79 +1,60 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="UTF-8" />
+  <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64" />
-  <link rel="icon" href="/assets/icons/ally.svg" type="image/svg+xml" sizes="any" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
-  <link rel="manifest" href="/manifest.webmanifest" />
-  <meta name="theme-color" content="#263d36" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Ally" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <title>Save the Doge</title>
-  <link rel="stylesheet" href="/immutable/apps/save-the-doge/style.1d481a3e2691db0caf3bc75e6a43445a0cd639ad138763d2244dd917d1f94750.css" />
-</head>
-<body>
-  <main class="game">
-    <header class="masthead">
+  <title>小狗救援记 · Save the Doge</title>
+  <link rel="stylesheet" href="/immutable/apps/save-the-doge/meadow.35e1cdbddbed2378ebb4554d013469648e5a9e2c28d8fc5a448de6caf0db54cd.css" />
+  <main>
+    <aside id="lobby">
       <a href="../index.html">返回索引</a>
-      <span class="brand">Save the Doge</span>
-      <button id="levelsBtn" class="quiet">选关 <span id="levelCount">1 / 5</span></button>
-    </header>
-    <section class="workspace" aria-label="画线救援游戏">
-      <div class="board-wrap">
-        <div class="board-stage">
-          <canvas id="gameCanvas" width="600" height="1080" aria-label="绘图区：在点阵区域拖动画线，连续点按同一条线两次即可删除。" aria-describedby="statusMessage"></canvas>
-          <div class="board-hud">
-            <div class="ink-status" role="meter" aria-label="剩余线长" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
-              <svg class="thread-spool" viewBox="0 0 32 32" aria-hidden="true">
-                <path d="M19 17C12 19 13 28 3 29" fill="none" stroke="#294b40" stroke-width="1.5" stroke-linecap="round"/>
-                <rect x="17" y="5" width="6" height="19" rx="2" fill="#c5a276"/>
-                <g class="spool-thread">
-                  <rect x="10" y="8" width="20" height="13" rx="4" fill="#527867"/>
-                  <path d="M12 11H28M11 14.5H29M12 18H28" stroke="#87a18e" stroke-width="1"/>
-                </g>
-                <path d="M13 6H27M13 23H27" stroke="#ac8355" stroke-width="3" stroke-linecap="round"/>
-                <circle cx="3" cy="29" r="1.4" fill="#294b40"/>
-              </svg>
-              <span id="inkText">剩余线长 500</span>
-            </div>
-            <span id="clock" hidden>10.0 秒</span>
-          </div>
-          <p id="statusMessage" class="board-message" role="status" aria-live="polite"></p>
-          <span id="phaseLabel" class="sr-only">准备</span>
+      <button id="options" aria-label="设置">⚙</button>
+      <div id="home">
+        <div class="logo">
+          <small> SAVE THE DOGE </small>
+          <div>小狗救援记</div>
         </div>
-        <div class="board-controls">
-          <button id="primaryAction" class="danger-action" type="button">开始</button>
-        </div>
+        <div class="mascot"></div>
+        <div class="visitor"></div>
+        <button id="start" class="primary">开始冒险</button>
+        <nav><button id="map">世界地图</button><button id="gallery">我的作品</button></nav>
+        <div id="total"></div>
       </div>
+      <div id="library" hidden>
+        <h2></h2>
+        <div id="books"></div>
+        <button id="back">回到首页</button>
+      </div>
+    </aside>
+    <canvas width="720" height="1280" aria-label="画线救援，松手后开始模拟"></canvas>
+    <header>
+      <button id="pause" aria-label="暂停">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" /></svg>
+      </button>
+      <div class="meter">
+        <svg viewBox="0 0 24 24"><path d="M3 21l2-7L17 2l5 5-12 12zM14 5l5 5M5 14l5 5" /></svg>
+        <div><i></i></div>
+      </div>
+      <button id="reset" aria-label="重画">
+        <svg viewBox="0 0 24 24"><path d="M5 9a8 8 0 1 1 1 9M5 3v6h6" /></svg>
+      </button>
+    </header>
+    <output aria-live="polite"></output>
+    <section hidden>
+      <strong></strong>
+      <h1></h1>
+      <p></p>
+      <button id="again"></button>
+      <div id="actions"></div>
     </section>
+    <footer><button id="choose">选关</button><b></b><button id="hint">提示</button></footer>
   </main>
-  <div id="spoolCursor" hidden aria-hidden="true"><svg class="thread-spool" viewBox="0 0 32 32" aria-hidden="true">
-                <path d="M19 17C12 19 13 28 3 29" fill="none" stroke="#294b40" stroke-width="1.5" stroke-linecap="round"/>
-                <rect x="17" y="5" width="6" height="19" rx="2" fill="#c5a276"/>
-                <g class="spool-thread">
-                  <rect x="10" y="8" width="20" height="13" rx="4" fill="#527867"/>
-                  <path d="M12 11H28M11 14.5H29M12 18H28" stroke="#87a18e" stroke-width="1"/>
-                </g>
-                <path d="M13 6H27M13 23H27" stroke="#ac8355" stroke-width="3" stroke-linecap="round"/>
-                <circle cx="3" cy="29" r="1.4" fill="#294b40"/>
-              </svg></div>
-  <dialog id="levelsDialog" aria-labelledby="levelsTitle">
-    <div class="dialog-head"><h2 id="levelsTitle">选择关卡</h2><button id="closeLevelsBtn" aria-label="关闭选关">关闭</button></div>
-    <p id="progressText"></p>
-    <div id="levelList"></div>
-    <button id="bestBtn" class="wide" hidden>载入本关最佳防线</button>
-  </dialog>
   <script src="/immutable/vendor/matter.min.72d30be0f579eb02ce1e0b6f9d359a4f392e6837e5a26ba8be5dbee7f88e24ae.js"></script>
-  <script src="/immutable/apps/save-the-doge/game-config.68004cf8406165e05197a2f25fea74e4103e76a69bb99a2f36e289bd4b975454.js"></script>
-  <script src="/immutable/apps/save-the-doge/core/geometry.eb8238becc0afbd82fbb81fa1e2a3f3cb2d44ed61ff9fc4f93b9835915338537.js"></script>
-  <script src="/immutable/apps/save-the-doge/dist/levels.d91b303b8e0487e598a359d7056ea057a46a830784e2c5c00793923d32b6dc99.js"></script>
-  <script src="/immutable/apps/save-the-doge/game-core.068ffc5829b91427873f50ae0501a1e868688668702e0f44b96d57a0f796b1b4.js"></script>
-  <script src="/immutable/apps/save-the-doge/game-storage.bc7226e977525d62649ea9801cb2c72f07e5056e04b52f70709833adbe099561.js"></script>
-  <script src="/immutable/apps/save-the-doge/game-renderer.4d03a516eedc96bf59abc14e5ae93a11788d3f6f5ffdc3cf10219b1796e53346.js"></script>
-  <script src="/immutable/apps/save-the-doge/save-the-doge.4f1bf97efd4f04cb810f992a501c2db8744334fbc23b48ce53d8eb5cb513642e.js"></script>
-</body>
+  <script src="/immutable/apps/save-the-doge/game-config.957bb6d1035522ff5bae9914573eaa43fc822c95ab2547f5fd4ae04dec965aa3.js"></script>
+  <script src="/immutable/apps/save-the-doge/meadow-config.6a9e61fbe7fdca7282390eb0ac6ba5f8283c6e035ef9adb70eeee570813e2ff3.js"></script>
+  <script src="/immutable/apps/save-the-doge/core/geometry.21710189e637ac5c8604d182f0be8597aab582744f0e9a4ee61ba1eecb8e3203.js"></script>
+  <script src="/immutable/apps/save-the-doge/game-core.a79a4a7fab0b051ad6bc57a8427c1ae560875345647f8f90e398f4d0f90c675c.js"></script>
+  <script src="/immutable/apps/save-the-doge/adventure.6d8922821aa328ff89684dd4371f292ee1942f92c3c667cdb6e560075fb49c5d.js"></script>
+  <script src="/immutable/apps/save-the-doge/scenery.9491b376be13abd9595ead7397de26d4c0125ea1afeb59ee0b4ee90b6d0a3f00.js"></script>
+  <script src="/immutable/apps/save-the-doge/meadow-audio.d71c47171e2ff9715038aa6c6913dbd9c72f711351033eb65ebe5d2b3e185bb6.js"></script>
+  <script src="/immutable/apps/save-the-doge/meadow.edf233584d4d66dae0e871ef7c0971e56b7ae3072a513ac64cabae24a19f5084.js"></script>
 </html>

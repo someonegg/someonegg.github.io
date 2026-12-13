@@ -1,9 +1,9 @@
 /* Shared by the browser and the deterministic simulation tests. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
-    const config = require('/immutable/apps/save-the-doge/game-config.68004cf8406165e05197a2f25fea74e4103e76a69bb99a2f36e289bd4b975454.js');
-    const geometry = require('/immutable/apps/save-the-doge/core/geometry.eb8238becc0afbd82fbb81fa1e2a3f3cb2d44ed61ff9fc4f93b9835915338537.js');
-    module.exports = Matter => factory(Matter, config, geometry);
+    const config = require('/immutable/apps/save-the-doge/game-config.957bb6d1035522ff5bae9914573eaa43fc822c95ab2547f5fd4ae04dec965aa3.js');
+    const geometry = require('/immutable/apps/save-the-doge/core/geometry.21710189e637ac5c8604d182f0be8597aab582744f0e9a4ee61ba1eecb8e3203.js');
+    module.exports = (Matter, profile = config) => factory(Matter, profile, geometry);
   } else root.DogeCore = factory(root.Matter, root.SaveTheDoge.config, root.SaveTheDoge.geometry);
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Matter, config, geometry) {
   'use strict';
@@ -11,12 +11,11 @@
   const { world, stroke: strokeConfig, simulation: simulationConfig, dog: dogConfig,
     bee: beeConfig, terrain: terrainConfig, navigation: navigationConfig } = config;
   const WIDTH = world.width, HEIGHT = world.height, LINE_WIDTH = strokeConfig.width, DOG_RADIUS = dogConfig.radius;
-  const HIVE_RADIUS = beeConfig.hiveRadius, HIVE_SPAWN_RADIUS = beeConfig.hiveSpawnRadius;
+  const HIVE_SPAWN_RADIUS = beeConfig.hiveSpawnRadius;
   const STEP = 1000 / simulationConfig.stepsPerSecond, TOTAL_STEPS = simulationConfig.totalSteps;
   const HASH_OFFSET_BASIS = 2166136261, HASH_PRIME = 16777619, HASH_MIX_MULTIPLIER = 0x85ebca6b;
   const HASH_INITIAL_SHIFT = 16, HASH_FINAL_SHIFT = 13;
-  const { clone, distance, length, inkUsed, viewTransform, viewPoint, worldPoint,
-    pointSegmentDistance, simplify, appendPoint, normalizeStroke, trimStroke } = geometry;
+  const { clone, distance, length, pointSegmentDistance, simplify } = geometry;
 
   function impactHash(levelId, beeIndex, count) {
     let hash = HASH_OFFSET_BASIS;
@@ -71,28 +70,6 @@
 
   // Geometry of the centre lines distinguishes a permitted endpoint joint
   // from a crossing or a segment laid over an existing segment.
-  function strokeIntersectionInvalid(points, strokes) {
-    const epsilon = strokeConfig.segmentEpsilon;
-    for (let i = 1; i < points.length; i++) for (const stroke of strokes) for (let j = 1; j < stroke.points.length; j++) {
-      const a = points[i - 1], b = points[i], c = stroke.points[j - 1], d = stroke.points[j];
-      const rx = b.x - a.x, ry = b.y - a.y, sx = d.x - c.x, sy = d.y - c.y;
-      const cross = rx * sy - ry * sx, qx = c.x - a.x, qy = c.y - a.y;
-      if (Math.abs(cross) < epsilon) {
-        if (Math.abs(qx * ry - qy * rx) > epsilon) continue;
-        const span = rx * rx + ry * ry || 1;
-        const t0 = (qx * rx + qy * ry) / span, t1 = ((d.x - a.x) * rx + (d.y - a.y) * ry) / span;
-        if (Math.min(1, Math.max(t0, t1)) - Math.max(0, Math.min(t0, t1)) > epsilon / Math.sqrt(span)) return true;
-        continue;
-      }
-      const t = (qx * sy - qy * sx) / cross, u = (qx * ry - qy * rx) / cross;
-      if (t < -1e-7 || t > 1 + 1e-7 || u < -1e-7 || u > 1 + 1e-7) continue;
-      const atStart = i === 1 && Math.abs(t) < 1e-7;
-      const atEnd = i === points.length - 1 && Math.abs(t - 1) < 1e-7;
-      if (!atStart && !atEnd) return true;
-    }
-    return false;
-  }
-
   function connectedBodies(strokes) {
     const parent = strokes.map((_, i) => i);
     const find = i => parent[i] === i ? i : (parent[i] = find(parent[i]));
@@ -145,70 +122,6 @@
     }));
   }
 
-  function validateStroke(level, strokes, points) {
-    if (points.length < 2 || length(points) < strokeConfig.minimumLength) return '请画一条稍长的线';
-    if (points.some(p => p.x < world.safeMargin || p.x > WIDTH - world.safeMargin ||
-      p.y < world.safeMargin || p.y > level.dangerY - world.safeMargin)) return '请画在安全区域内';
-    const candidate = strokeBody({ id: 'preview', points });
-    const overlaps = bodies => candidate.parts.slice(1).some(part => Query.collides(part, bodies).length);
-    const dog = Bodies.circle(level.dog.x, level.dog.y, DOG_RADIUS);
-    if (overlaps([dog])) return '这笔穿过了小狗，请留出一点空间';
-    if (overlaps(terrainBodies(level))) return '这笔穿过了平台，请沿边缘留出空隙';
-    const hives = level.hives.map(h => Bodies.circle(h.x, h.y, HIVE_RADIUS));
-    if (overlaps(hives)) return '请避开蜂群的出发区域';
-    if (strokeIntersectionInvalid(points, strokes)) return '这笔碰到了已有笔画，请留出一点空隙';
-    // Keep the existing capsule clearance away from allowed joints.
-    for (let i = 1; i < points.length; i++) {
-      const a = points[i - 1], b = points[i];
-      for (const stroke of strokes) for (let j = 1; j < stroke.points.length; j++) {
-        const c = stroke.points[j - 1], d = stroke.points[j];
-        const startJoint = i === 1 && pointSegmentDistance(a, c, d) < strokeConfig.segmentEpsilon;
-        const endJoint = i === points.length - 1 && pointSegmentDistance(b, c, d) < strokeConfig.segmentEpsilon;
-        if (startJoint || endJoint) {
-          const span = distance(a, b);
-          const fraction = Math.min(1, LINE_WIDTH * 2 / (span || 1));
-          const near = startJoint ? { x: a.x + (b.x - a.x) * fraction, y: a.y + (b.y - a.y) * fraction }
-            : { x: b.x + (a.x - b.x) * fraction, y: b.y + (a.y - b.y) * fraction };
-          if (pointSegmentDistance(near, c, d) < LINE_WIDTH - strokeConfig.segmentEpsilon)
-            return '这笔碰到了已有笔画，请留出一点空隙';
-          continue;
-        }
-        if (Math.min(pointSegmentDistance(a, c, d), pointSegmentDistance(b, c, d),
-          pointSegmentDistance(c, a, b), pointSegmentDistance(d, a, b)) < LINE_WIDTH) return '这笔碰到了已有笔画，请留出一点空隙';
-      }
-    }
-    return '';
-  }
-
-  function validatePlan(level, strokes) {
-    if (!Array.isArray(strokes) || strokes.length > Math.ceil(level.inkLimit / strokeConfig.minimumLength)) return false;
-    if (new Set(strokes.map(s => s && s.id)).size !== strokes.length) return false;
-    const accepted = [];
-    for (const stroke of strokes) {
-      if (!stroke || typeof stroke.id !== 'string' || !Array.isArray(stroke.points) ||
-        stroke.points.length > strokeConfig.maximumPoints ||
-        stroke.points.some(p => !p || !Number.isFinite(p.x) || !Number.isFinite(p.y))) return false;
-      if (validateStroke(level, accepted, stroke.points)) return false;
-      accepted.push(stroke);
-    }
-    return inkUsed(strokes) <= level.inkLimit + strokeConfig.planBudgetEpsilon;
-  }
-
-  class Editor {
-    constructor(strokes = []) { this.strokes = clone(strokes); this.serial = Date.now(); }
-    commit(strokes) { this.strokes = clone(strokes); }
-    add(points) {
-      // Restored drafts may have IDs from the same or a later clock reading.
-      // Uniqueness belongs to the document, not to the system clock.
-      let id;
-      do { id = `s${++this.serial}`; } while (this.strokes.some(stroke => stroke.id === id));
-      this.commit(this.strokes.concat({ id, points }));
-    }
-    remove(id) { if (this.strokes.some(s => s.id === id)) this.commit(this.strokes.filter(s => s.id !== id)); }
-  }
-
-  // A shared clearance grid is rebuilt on simulation ticks, never wall time.
-  // Rasterize convex collision parts, not the enclosing hull of a hollow stroke.
   class Navigation {
     constructor(blocks, goal, attackBodies = [], terrain = []) {
       this.blocks = blocks; this.goal = { ...goal };
@@ -427,7 +340,7 @@
 
   class Simulation {
     constructor(level, strokes) {
-      this.level = level; this.snapshot = clone(strokes); this.ticks = 0; this.result = null;
+      this.level = level; this.ticks = 0; this.result = null;
       this.engine = Engine.create({
         gravity: { x: 0, y: simulationConfig.gravityY },
         positionIterations: simulationConfig.positionIterations,
@@ -532,11 +445,15 @@
         bee.plugin.impact.observation = null;
       }
       const blocks = [...this.terrain, ...this.lines];
-      if (this.ticks % simulationConfig.navigationRefreshSteps === 0) {
+      if (this.bees.length && this.ticks % simulationConfig.navigationRefreshSteps === 0) {
         this.navigation = new Navigation(blocks, this.dog.position, this.lines, this.terrain);
+        const second = this.dogs?.[1];
+        const alternate = second && new Navigation(blocks, second.position, this.lines, this.terrain);
         for (const bee of this.bees) {
           const previous = bee.plugin.attack;
-          const route = this.navigation.route(bee.position, previous, bee.plugin.attackFeedback, this.ticks);
+          const other = alternate && bee.plugin.index % 2;
+          bee.plugin.targetDog = other ? second : this.dog;
+          const route = (other ? alternate : this.navigation).route(bee.position, previous, bee.plugin.attackFeedback, this.ticks);
           const continuingAttack = bee.plugin.pushing && previous && route.attack &&
             route.attack.key === previous.key && route.attack.body === previous.body &&
             distance(route.attack.point, previous.point) < beeConfig.pathArrivalDistance &&
@@ -578,13 +495,13 @@
             span = Math.hypot(dx, dy);
           }
           if (span >= strokeConfig.comparisonEpsilon) Body.applyForce(contact.line, impact.lastContact, {
-            x: dx / span * beeConfig.impactStrokeForce,
-            y: dy / span * beeConfig.impactStrokeForce
+            x: dx / span * beeConfig.impactStrokeForce * (bee.plugin.strong ? 4 : 1),
+            y: dy / span * beeConfig.impactStrokeForce * (bee.plugin.strong ? 4 : 1)
           });
         }
         impact.active = !!contact && impact.remaining > 0;
         impact.point = impact.active ? { x: contact.x, y: contact.y } : null;
-        const targetSpeed = impact.active ? impact.speed : beeConfig.normalSpeed;
+        const targetSpeed = impact.active ? impact.speed : beeConfig.normalSpeed * (bee.plugin.strong ? 1.25 : 1);
         const propulsion = beeConfig.propulsion * (impact.active ? beeConfig.impactPropulsionMultiplier : 1);
         const path = bee.plugin.path;
         while (path.length > 1 && distance(bee.position, path[0]) < beeConfig.waypointDistance) path.shift();
@@ -600,7 +517,7 @@
         if (path.length <= 1 && d < beeConfig.pathArrivalDistance &&
           (bee.plugin.attack || bee.plugin.reachable)) bee.plugin.pushing = true;
         if (bee.plugin.pushing) {
-          const destination = bee.plugin.attack?.point || this.dog.position;
+          const destination = bee.plugin.attack?.point || bee.plugin.targetDog.position;
           dx = destination.x - bee.position.x; dy = destination.y - bee.position.y;
         }
         if (bee.plugin.retreat && this.ticks < bee.plugin.retreat.until) {
@@ -640,15 +557,8 @@
     dispose() { Events.off(this.engine); Composite.clear(this.engine.world, false); Engine.clear(this.engine); }
   }
 
-  function simulate(level, strokes) {
-    const sim = new Simulation(level, strokes);
-    while (!sim.result) sim.step();
-    const result = clone(sim.result); sim.dispose(); return result;
-  }
   return {
-    viewTransform, viewPoint, worldPoint,
-    WIDTH, HEIGHT, LINE_WIDTH, DOG_RADIUS, STEP, TOTAL_STEPS,
-    clone, length, inkUsed, pointSegmentDistance, simplify, normalizeStroke, trimStroke, appendPoint,
-    strokeBody, worldPoints, worldStrokePoints, snapStroke, connectedBodies, validateStroke, validatePlan, Editor, Simulation, simulate
+    DOG_RADIUS, STEP, TOTAL_STEPS, length, pointSegmentDistance, simplify,
+    strokeBody, worldPoints, worldStrokePoints, snapStroke, connectedBodies, Simulation
   };
 });
