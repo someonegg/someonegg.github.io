@@ -1,8 +1,8 @@
 /* Shared by the browser and the deterministic simulation tests. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
-    const config = require('/immutable/apps/save-the-doge/game-config.957bb6d1035522ff5bae9914573eaa43fc822c95ab2547f5fd4ae04dec965aa3.js');
-    const geometry = require('/immutable/apps/save-the-doge/core/geometry.21710189e637ac5c8604d182f0be8597aab582744f0e9a4ee61ba1eecb8e3203.js');
+    const config = require('/immutable/apps/save-the-doge/game-config.a23b600acda9337a0748ad0c6609412923b646f0ecd5bd5e6490f814dd512e02.js');
+    const geometry = require('/immutable/apps/save-the-doge/core/geometry.df7882ce1b3eb53efb2cd47cf33f91dbe6dab9b13420fd4ce803b7c904f200b1.js');
     module.exports = (Matter, profile = config) => factory(Matter, profile, geometry);
   } else root.DogeCore = factory(root.Matter, root.SaveTheDoge.config, root.SaveTheDoge.geometry);
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Matter, config, geometry) {
@@ -68,18 +68,50 @@
     return result;
   }
 
-  // Geometry of the centre lines distinguishes a permitted endpoint joint
-  // from a crossing or a segment laid over an existing segment.
+  function endpointTouches(points, other) {
+    return [points[0], points.at(-1)].some(p => other.slice(1).some((q, k) =>
+      pointSegmentDistance(p, other[k], q) <= strokeConfig.segmentEpsilon));
+  }
+
+  function strokeIntersectionInvalid(points, strokes) {
+    return strokes.some(stroke => pathsConflict(points, stroke.points));
+  }
+
+  function pathsConflict(points, other) {
+    const epsilon = strokeConfig.comparisonEpsilon;
+    const joined = endpointTouches(points, other);
+    for (let i = 1; i < points.length; i++) for (let j = 1; j < other.length; j++) {
+      const a = points[i - 1], b = points[i], c = other[j - 1], d = other[j];
+      // Separate bodies need clearance for both round caps. A joint merges them into one body.
+      if (!joined && Math.min(pointSegmentDistance(a, c, d), pointSegmentDistance(b, c, d),
+        pointSegmentDistance(c, a, b), pointSegmentDistance(d, a, b)) < LINE_WIDTH - epsilon) return true;
+
+      // Even joined paths may only meet at the new stroke's endpoints, never along a shared span.
+      const rx = b.x - a.x, ry = b.y - a.y, sx = d.x - c.x, sy = d.y - c.y;
+      if ((!rx && !ry) || (!sx && !sy)) continue;
+      const cross = rx * sy - ry * sx, qx = c.x - a.x, qy = c.y - a.y;
+      if (Math.abs(cross) < epsilon) {
+        if (Math.abs(qx * ry - qy * rx) > epsilon) continue;
+        const span = rx * rx + ry * ry || 1;
+        const t0 = (qx * rx + qy * ry) / span, t1 = ((d.x - a.x) * rx + (d.y - a.y) * ry) / span;
+        if (Math.min(1, Math.max(t0, t1)) - Math.max(0, Math.min(t0, t1)) > epsilon / Math.sqrt(span)) return true;
+        continue;
+      }
+      const t = (qx * sy - qy * sx) / cross, u = (qx * ry - qy * rx) / cross;
+      if (t < -epsilon || t > 1 + epsilon || u < -epsilon || u > 1 + epsilon) continue;
+      const atStart = i === 1 && Math.abs(t) < epsilon;
+      const atEnd = i === points.length - 1 && Math.abs(t - 1) < epsilon;
+      if (!atStart && !atEnd) return true;
+    }
+    return false;
+  }
+
   function connectedBodies(strokes) {
     const parent = strokes.map((_, i) => i);
     const find = i => parent[i] === i ? i : (parent[i] = find(parent[i]));
     for (let i = 0; i < strokes.length; i++) for (let j = 0; j < i; j++) {
-      const joined = [strokes[i], strokes[j]].some((source, side) => {
-        const other = side ? strokes[i] : strokes[j];
-        return [source.points[0], source.points.at(-1)].some(p => other.points.slice(1).some((q, k) =>
-          pointSegmentDistance(p, other.points[k], q) <= strokeConfig.segmentEpsilon));
-      });
-      if (joined) parent[find(i)] = find(j);
+      const a = strokes[i].points, b = strokes[j].points;
+      if (endpointTouches(a, b) || endpointTouches(b, a)) parent[find(i)] = find(j);
     }
     const groups = new Map();
     strokes.forEach((stroke, i) => {
@@ -100,17 +132,18 @@
     });
   }
 
-  function worldPoints(body) {
+  function transformPoints(body, points) {
     const c = Math.cos(body.angle), s = Math.sin(body.angle);
-    const points = body.plugin.localPoints || body.plugin.localStrokes[0].points;
     return points.map(p => ({ x: body.position.x + p.x * c - p.y * s, y: body.position.y + p.x * s + p.y * c }));
   }
 
+  function worldPoints(body) {
+    return transformPoints(body, body.plugin.localPoints || body.plugin.localStrokes[0].points);
+  }
+
   function worldStrokePoints(body) {
-    if (!body.plugin.localStrokes) return [worldPoints(body)];
-    const c = Math.cos(body.angle), s = Math.sin(body.angle);
-    return body.plugin.localStrokes.map(stroke => stroke.points.map(p =>
-      ({ x: body.position.x + p.x * c - p.y * s, y: body.position.y + p.x * s + p.y * c })));
+    const strokes = body.plugin.localStrokes;
+    return strokes ? strokes.map(stroke => transformPoints(body, stroke.points)) : [worldPoints(body)];
   }
 
   function terrainBodies(level) {
@@ -246,19 +279,12 @@
       }
       return best;
     }
-    field(group, preferred = null, feedback = null, tick = 0) {
-      const candidates = this.attacks[group];
-      const isAvoided = candidate => (feedback?.get(candidate.key) ?? 0) > tick;
-      const avoided = candidates.filter(isAvoided);
-      const available = candidates.filter(candidate => !isAvoided(candidate));
-      let sources = available.length ? available : candidates;
-      if (preferred) sources = [preferred];
-      const cacheKey = preferred ? `${group}:target:${preferred.key}` :
-        `${group}:choice:${avoided.map(candidate => candidate.key).join(',')}`;
+    // Bees headed to the same target in a connected component share a field.
+    field(group, attack, feedback, tick) {
+      const cacheKey = attack ? `${group}:target:${attack.key}` : group;
       if (this.fields.has(cacheKey)) return this.fields.get(cacheKey);
       const costs = new Float64Array(this.blocked.length).fill(Infinity);
       const nextStep = new Int32Array(this.blocked.length).fill(-1);
-      const owner = new Int32Array(this.blocked.length).fill(-1);
       const heap = [];
       const less = (a, b) => a.cost < b.cost || (a.cost === b.cost && a.id < b.id);
       const push = entry => {
@@ -280,32 +306,24 @@
         }
         return top;
       };
-      if (sources.length) {
-        sources.forEach(candidate => {
-          const index = candidates.indexOf(candidate);
-          const cost = candidate.penalty + (isAvoided(candidate) ? navigationConfig.ineffectiveAttackPenalty : 0);
-          if (cost >= costs[candidate.id]) return;
-          costs[candidate.id] = cost; owner[candidate.id] = index;
-          push({ id: candidate.id, cost });
-        });
-      } else {
-        const target = this.targets[group];
-        costs[target] = 0; push({ id: target, cost: 0 });
-      }
+      const target = attack?.id ?? this.targets[group];
+      // Preserve the initial cost because floating-point ties affect deterministic routes.
+      const avoided = attack && (feedback?.get(attack.key) ?? 0) > tick;
+      costs[target] = (attack?.penalty ?? 0) + (avoided ? navigationConfig.ineffectiveAttackPenalty : 0);
+      push({ id: target, cost: costs[target] });
       while (heap.length) {
         const current = pop();
         if (current.cost !== costs[current.id]) continue;
         for (const neighbor of this.neighbors(current.id)) {
           const cost = current.cost + distance(this.point(current.id), this.point(neighbor));
           if (cost >= costs[neighbor]) continue;
-          costs[neighbor] = cost; nextStep[neighbor] = current.id; owner[neighbor] = owner[current.id];
+          costs[neighbor] = cost; nextStep[neighbor] = current.id;
           push({ id: neighbor, cost });
         }
       }
       this.fieldBuilds++;
-      const field = { nextStep, owner };
-      this.fields.set(cacheKey, field);
-      return field;
+      this.fields.set(cacheKey, nextStep);
+      return nextStep;
     }
     path(start) {
       return this.route(start).path;
@@ -325,9 +343,8 @@
       const group = this.component[first];
       const retained = this.attacks[group].find(candidate => candidate.key === preferred?.key &&
         candidate.body === preferred.body && (feedback?.get(candidate.key) ?? 0) <= tick);
-      const selected = retained || this.chooseAttack(group, start, feedback, tick);
-      const { nextStep, owner } = this.field(group, selected, feedback, tick);
-      const attack = this.attacks[group][owner[first]] || null;
+      const attack = retained || this.chooseAttack(group, start, feedback, tick);
+      const nextStep = this.field(group, attack, feedback, tick);
       const target = attack?.id ?? this.targets[group];
       const path = [];
       for (let id = first, count = 0; id !== -1 && count < this.blocked.length; id = nextStep[id], count++) {
@@ -354,6 +371,7 @@
         frictionAir: dogConfig.airFriction,
         restitution: dogConfig.restitution
       });
+      this.dogs = [this.dog];
       this.lines = connectedBodies(strokes);
       this.bees = [];
       this.contacts = new Map();
@@ -409,16 +427,18 @@
       Events.on(this.engine, 'collisionStart', event => {
         for (const { bodyA, bodyB, collision } of event.pairs) {
           const a = bodyA.parent.label, b = bodyB.parent.label;
-          if ((a === 'bee' && b === 'dog') || (a === 'dog' && b === 'bee')) this.fail('sting', { ...(collision.supports[0] || this.dog.position) });
+          if ((a === 'bee' && b === 'dog') || (a === 'dog' && b === 'bee')) this.fail('sting', collision.supports[0] || this.dog.position);
         }
       });
     }
     fail(reason, point) { if (!this.result) this.result = { state: 'lost', reason, point: { x: point.x, y: point.y }, ticks: this.ticks }; }
-    step() {
-      if (this.result) return this.result;
-      for (const bee of this.bees) {
-        const observation = bee.plugin.impact.observation;
+    observeImpacts() {
+      for (const { plugin } of this.bees) {
+        const { impact } = plugin;
+        const { observation } = impact;
         if (!observation || this.ticks < observation.until) continue;
+        impact.observation = null;
+        if (plugin.attack?.key !== observation.key) continue;
         const body = observation.body, angle = body.angle - observation.angle;
         const cosine = Math.cos(angle), sine = Math.sin(angle);
         const rx = observation.point.x - observation.position.x;
@@ -427,130 +447,135 @@
           x: body.position.x + rx * cosine - ry * sine,
           y: body.position.y + rx * sine + ry * cosine
         };
-        const impact = bee.plugin.impact;
-        if (bee.plugin.attack?.key === observation.key) {
-          if (distance(moved, observation.point) < beeConfig.ineffectiveImpactDistance) {
-            impact.ineffectiveCount = impact.ineffectiveKey === observation.key ? impact.ineffectiveCount + 1 : 1;
-            impact.ineffectiveKey = observation.key;
-            if (impact.ineffectiveCount >= 2) {
-              bee.plugin.attackFeedback.set(observation.key, this.ticks + beeConfig.ineffectiveTargetSteps);
-              impact.ineffectiveCount = 0;
-            }
-          } else {
+        if (distance(moved, observation.point) < beeConfig.ineffectiveImpactDistance) {
+          impact.ineffectiveCount = impact.ineffectiveKey === observation.key ? impact.ineffectiveCount + 1 : 1;
+          impact.ineffectiveKey = observation.key;
+          if (impact.ineffectiveCount >= 2) {
+            plugin.attackFeedback.set(observation.key, this.ticks + beeConfig.ineffectiveTargetSteps);
             impact.ineffectiveCount = 0;
-            impact.ineffectiveKey = null;
-            bee.plugin.attackFeedback.delete(observation.key);
           }
+        } else {
+          impact.ineffectiveCount = 0;
+          impact.ineffectiveKey = null;
+          plugin.attackFeedback.delete(observation.key);
         }
-        bee.plugin.impact.observation = null;
       }
+    }
+    refreshRoutes() {
       const blocks = [...this.terrain, ...this.lines];
-      if (this.bees.length && this.ticks % simulationConfig.navigationRefreshSteps === 0) {
-        this.navigation = new Navigation(blocks, this.dog.position, this.lines, this.terrain);
-        const second = this.dogs?.[1];
-        const alternate = second && new Navigation(blocks, second.position, this.lines, this.terrain);
-        for (const bee of this.bees) {
-          const previous = bee.plugin.attack;
-          const other = alternate && bee.plugin.index % 2;
-          bee.plugin.targetDog = other ? second : this.dog;
-          const route = (other ? alternate : this.navigation).route(bee.position, previous, bee.plugin.attackFeedback, this.ticks);
-          const continuingAttack = bee.plugin.pushing && previous && route.attack &&
-            route.attack.key === previous.key && route.attack.body === previous.body &&
-            distance(route.attack.point, previous.point) < beeConfig.pathArrivalDistance &&
-            distance(bee.position, route.attack.point) < beeConfig.retreatDistance + 2 * navigationConfig.cellSize;
-          bee.plugin.path = route.path;
-          bee.plugin.attack = route.attack;
-          bee.plugin.reachable = route.reachable;
-          if (route.attack?.key !== previous?.key) {
-            bee.plugin.impact.ineffectiveKey = null;
-            bee.plugin.impact.ineffectiveCount = 0;
-            bee.plugin.pushing = false;
-          }
-          if (!route.attack && !route.reachable) bee.plugin.pushing = false;
-          if (!continuingAttack && (bee.plugin.path.length > 1 || (bee.plugin.path.length === 1 &&
-            distance(bee.position, bee.plugin.path[0]) >= beeConfig.pathArrivalDistance))) bee.plugin.pushing = false;
+      const routes = this.dogs.map(dog => new Navigation(blocks, dog.position, this.lines, this.terrain));
+      this.navigation = routes[0];
+      for (const bee of this.bees) {
+        const { plugin } = bee;
+        const previous = plugin.attack;
+        const target = plugin.index % this.dogs.length;
+        plugin.targetDog = this.dogs[target];
+        const route = routes[target].route(bee.position, previous, plugin.attackFeedback, this.ticks);
+        const continuingAttack = plugin.pushing && previous && route.attack &&
+          route.attack.key === previous.key && route.attack.body === previous.body &&
+          distance(route.attack.point, previous.point) < beeConfig.pathArrivalDistance &&
+          distance(bee.position, route.attack.point) < beeConfig.retreatDistance + 2 * navigationConfig.cellSize;
+        plugin.path = route.path;
+        plugin.attack = route.attack;
+        plugin.reachable = route.reachable;
+        if (route.attack?.key !== previous?.key) {
+          plugin.impact.ineffectiveKey = null;
+          plugin.impact.ineffectiveCount = 0;
+          plugin.pushing = false;
         }
+        if (!route.attack && !route.reachable) plugin.pushing = false;
+        if (!continuingAttack && (plugin.path.length > 1 || (plugin.path.length === 1 &&
+          distance(bee.position, plugin.path[0]) >= beeConfig.pathArrivalDistance))) plugin.pushing = false;
       }
-      this.bees.forEach(bee => {
-        const impact = bee.plugin.impact;
-        const contact = this.contacts.get(bee.plugin.index)?.values().next().value;
-        if (!contact) impact.remaining = 0;
-        if (contact && !impact.remaining && this.ticks >= impact.nextTick) {
-          const hash = impactHash(this.level.id, bee.plugin.index, ++impact.count);
-          impact.remaining = beeConfig.impactDurationSteps;
-          impact.speed = beeConfig.impactBaseSpeed + (hash % beeConfig.impactSpeedVariants) / beeConfig.impactSpeedDivisor;
-          impact.nextTick = this.ticks + beeConfig.impactDurationSteps + beeConfig.impactCooldownSteps +
-            ((hash >>> beeConfig.impactHashShift) % beeConfig.impactTimingVariants);
-          if (bee.plugin.attack?.body === contact.line) impact.observation = {
-            body: contact.line, key: bee.plugin.attack.key,
-            position: { ...contact.line.position }, angle: contact.line.angle,
-            point: { x: contact.x, y: contact.y },
-            until: this.ticks + beeConfig.impactObservationSteps
-          };
-          impact.lastContact = { x: contact.x, y: contact.y };
-          let dx = contact.x - bee.position.x, dy = contact.y - bee.position.y;
-          let span = Math.hypot(dx, dy);
-          if (span < strokeConfig.comparisonEpsilon) {
-            dx = bee.velocity.x; dy = bee.velocity.y;
-            span = Math.hypot(dx, dy);
-          }
-          if (span >= strokeConfig.comparisonEpsilon) Body.applyForce(contact.line, impact.lastContact, {
-            x: dx / span * beeConfig.impactStrokeForce * (bee.plugin.strong ? 4 : 1),
-            y: dy / span * beeConfig.impactStrokeForce * (bee.plugin.strong ? 4 : 1)
-          });
+    }
+    updateImpact(bee) {
+      const { plugin } = bee;
+      const { impact } = plugin;
+      const contact = this.contacts.get(plugin.index)?.values().next().value;
+      if (!contact) impact.remaining = 0;
+      if (contact && !impact.remaining && this.ticks >= impact.nextTick) {
+        const hash = impactHash(this.level.id, plugin.index, ++impact.count);
+        impact.remaining = beeConfig.impactDurationSteps;
+        impact.speed = beeConfig.impactBaseSpeed + (hash % beeConfig.impactSpeedVariants) / beeConfig.impactSpeedDivisor;
+        impact.nextTick = this.ticks + beeConfig.impactDurationSteps + beeConfig.impactCooldownSteps +
+          ((hash >>> beeConfig.impactHashShift) % beeConfig.impactTimingVariants);
+        if (plugin.attack?.body === contact.line) impact.observation = {
+          body: contact.line, key: plugin.attack.key,
+          position: { ...contact.line.position }, angle: contact.line.angle,
+          point: { x: contact.x, y: contact.y },
+          until: this.ticks + beeConfig.impactObservationSteps
+        };
+        impact.lastContact = { x: contact.x, y: contact.y };
+        let dx = contact.x - bee.position.x, dy = contact.y - bee.position.y;
+        let span = Math.hypot(dx, dy);
+        if (span < strokeConfig.comparisonEpsilon) {
+          dx = bee.velocity.x; dy = bee.velocity.y;
+          span = Math.hypot(dx, dy);
         }
-        impact.active = !!contact && impact.remaining > 0;
-        impact.point = impact.active ? { x: contact.x, y: contact.y } : null;
-        const targetSpeed = impact.active ? impact.speed : beeConfig.normalSpeed * (bee.plugin.strong ? 1.25 : 1);
-        const propulsion = beeConfig.propulsion * (impact.active ? beeConfig.impactPropulsionMultiplier : 1);
-        const path = bee.plugin.path;
-        while (path.length > 1 && distance(bee.position, path[0]) < beeConfig.waypointDistance) path.shift();
-        // Smooth only collision-free shortcuts; Matter still resolves contact.
-        for (let i = Math.min(path.length - 1, beeConfig.shortcutLookahead); i > 0; i--) {
-          if (this.navigation.clear(bee.position, path[i])) { path.splice(0, i); break; }
-        }
-        const target = path[0] || bee.position;
-        let dx = target.x - bee.position.x, dy = target.y - bee.position.y;
-        const d = Math.hypot(dx, dy) || 1;
-        // An unreachable dog is never the steering target. Approach the chosen
-        // stroke surface, strike, then pull back before another attempt.
-        if (path.length <= 1 && d < beeConfig.pathArrivalDistance &&
-          (bee.plugin.attack || bee.plugin.reachable)) bee.plugin.pushing = true;
-        if (bee.plugin.pushing) {
-          const destination = bee.plugin.attack?.point || bee.plugin.targetDog.position;
-          dx = destination.x - bee.position.x; dy = destination.y - bee.position.y;
-        }
-        if (bee.plugin.retreat && this.ticks < bee.plugin.retreat.until) {
-          dx = bee.plugin.retreat.point.x - bee.position.x;
-          dy = bee.plugin.retreat.point.y - bee.position.y;
-        } else bee.plugin.retreat = null;
-        const span = Math.hypot(dx, dy) || 1;
-        Body.applyForce(bee, bee.position, {
-          x: (dx / span * targetSpeed - bee.velocity.x) * bee.mass * propulsion,
-          y: (dy / span * targetSpeed - bee.velocity.y) * bee.mass * propulsion - bee.mass * this.engine.gravity.y * this.engine.gravity.scale
+        if (span >= strokeConfig.comparisonEpsilon) Body.applyForce(contact.line, impact.lastContact, {
+          x: dx / span * beeConfig.impactStrokeForce * (plugin.strong ? 4 : 1),
+          y: dy / span * beeConfig.impactStrokeForce * (plugin.strong ? 4 : 1)
         });
-        const speed = Math.hypot(bee.velocity.x, bee.velocity.y);
-        if (speed > targetSpeed) Body.setVelocity(bee, { x: bee.velocity.x * targetSpeed / speed, y: bee.velocity.y * targetSpeed / speed });
-        if (impact.remaining && --impact.remaining === 0 && bee.plugin.attack && impact.lastContact) {
-          const awayX = bee.position.x - impact.lastContact.x;
-          const awayY = bee.position.y - impact.lastContact.y;
-          const away = Math.hypot(awayX, awayY) || 1;
-          bee.plugin.retreat = {
-            point: { x: bee.position.x + awayX / away * beeConfig.retreatDistance,
-              y: bee.position.y + awayY / away * beeConfig.retreatDistance },
-            until: this.ticks + beeConfig.retreatSteps
-          };
-        }
+      }
+      impact.active = !!contact && impact.remaining > 0;
+      impact.point = impact.active ? { x: contact.x, y: contact.y } : null;
+    }
+    steer(bee) {
+      const { plugin } = bee;
+      const { impact, path } = plugin;
+      const targetSpeed = impact.active ? impact.speed : beeConfig.normalSpeed * (plugin.strong ? 1.25 : 1);
+      const propulsion = beeConfig.propulsion * (impact.active ? beeConfig.impactPropulsionMultiplier : 1);
+      while (path.length > 1 && distance(bee.position, path[0]) < beeConfig.waypointDistance) path.shift();
+      // Smooth only collision-free shortcuts; Matter still resolves contact.
+      for (let i = Math.min(path.length - 1, beeConfig.shortcutLookahead); i > 0; i--) {
+        if (this.navigation.clear(bee.position, path[i])) { path.splice(0, i); break; }
+      }
+      let target = path[0] || bee.position;
+      // Approach the chosen surface, strike, then pull back before another attempt.
+      if (path.length <= 1 && (distance(target, bee.position) || 1) < beeConfig.pathArrivalDistance &&
+        (plugin.attack || plugin.reachable)) plugin.pushing = true;
+      if (plugin.pushing) target = plugin.attack?.point || plugin.targetDog.position;
+      if (plugin.retreat && this.ticks < plugin.retreat.until) target = plugin.retreat.point;
+      else plugin.retreat = null;
+      const dx = target.x - bee.position.x, dy = target.y - bee.position.y;
+      const span = Math.hypot(dx, dy) || 1;
+      Body.applyForce(bee, bee.position, {
+        x: (dx / span * targetSpeed - bee.velocity.x) * bee.mass * propulsion,
+        y: (dy / span * targetSpeed - bee.velocity.y) * bee.mass * propulsion - bee.mass * this.engine.gravity.y * this.engine.gravity.scale
       });
+      const speed = Math.hypot(bee.velocity.x, bee.velocity.y);
+      if (speed > targetSpeed) Body.setVelocity(bee, { x: bee.velocity.x * targetSpeed / speed, y: bee.velocity.y * targetSpeed / speed });
+      if (impact.remaining && --impact.remaining === 0 && plugin.attack && impact.lastContact) {
+        const awayX = bee.position.x - impact.lastContact.x;
+        const awayY = bee.position.y - impact.lastContact.y;
+        const away = Math.hypot(awayX, awayY) || 1;
+        plugin.retreat = {
+          point: { x: bee.position.x + awayX / away * beeConfig.retreatDistance,
+            y: bee.position.y + awayY / away * beeConfig.retreatDistance },
+          until: this.ticks + beeConfig.retreatSteps
+        };
+      }
+    }
+    step(checkOutcome) {
+      if (this.result) return this.result;
+      this.observeImpacts();
+      if (this.bees.length && this.ticks % simulationConfig.navigationRefreshSteps === 0) this.refreshRoutes();
+      for (const bee of this.bees) {
+        this.updateImpact(bee);
+        this.steer(bee);
+      }
       this.ticks++;
       this.contacts.clear();
       Engine.update(this.engine, STEP);
-      if (this.dog.position.y + DOG_RADIUS > this.level.dangerY || this.dog.position.x < -DOG_RADIUS || this.dog.position.x > WIDTH + DOG_RADIUS) {
-        this.fail('fall', {
-          x: Math.max(DOG_RADIUS, Math.min(WIDTH - DOG_RADIUS, this.dog.position.x)),
-          y: Math.min(this.level.dangerY, this.dog.position.y)
-        });
+      for (const { position: p } of this.dogs) {
+        if (p.y + DOG_RADIUS > this.level.dangerY || p.x < -DOG_RADIUS || p.x > WIDTH + DOG_RADIUS) {
+          this.fail('fall', {
+            x: Math.max(DOG_RADIUS, Math.min(WIDTH - DOG_RADIUS, p.x)),
+            y: Math.min(this.level.dangerY, p.y)
+          });
+        }
       }
+      if (!this.result) checkOutcome?.(this);
       if (!this.result && this.ticks >= TOTAL_STEPS) this.result = { state: 'won', ticks: this.ticks };
       return this.result;
     }
@@ -559,6 +584,6 @@
 
   return {
     DOG_RADIUS, STEP, TOTAL_STEPS, length, pointSegmentDistance, simplify,
-    strokeBody, worldPoints, worldStrokePoints, snapStroke, connectedBodies, Simulation
+    strokeBody, worldPoints, worldStrokePoints, snapStroke, strokeIntersectionInvalid, connectedBodies, Simulation
   };
 });

@@ -1,4 +1,4 @@
-const score = (() => {
+SaveTheDoge.score = (() => {
   let ctx,
     volume,
     nextBeat = 0,

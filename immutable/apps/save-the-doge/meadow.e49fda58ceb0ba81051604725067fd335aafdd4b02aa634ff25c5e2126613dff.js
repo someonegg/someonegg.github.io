@@ -4,6 +4,9 @@
     c = canvas.getContext('2d');
   c.scale(2, 2);
   const core = DogeCore;
+  const { config: settings, score, scenery, geometry, adventure } = SaveTheDoge;
+  const { worlds, chapters, bookSize, segmentBlocked, buildRescue, advanceRescue, restoreWins } = adventure;
+  const totalStars = chapters.length * 3;
   const atlas = new Image(),
     honey = new Image(),
     moods = new Image();
@@ -15,7 +18,7 @@
     lobby = $('#lobby');
   const key = 'dog-rescue:1';
   const preferences = { music: true, sfx: true, vibration: false };
-  const wins = Array(chapters.length).fill(null);
+  let wins = restoreWins();
   let resume = 0,
     index = 0,
     level = chapters[0],
@@ -28,6 +31,7 @@
     paths = [],
     ghost = [],
     used = 0,
+    strokeStartInk = 0,
     hints = 0,
     looks = [];
   let time = 0,
@@ -43,42 +47,15 @@
       localStorage.setItem(key, JSON.stringify({ wins, index: resume, preferences }));
     } catch {}
   }
-  function validPlan(plan, l) {
-    return (
-      Array.isArray(plan) &&
-      plan.length === l.guide.length &&
-      plan.every(
-        (path) =>
-          Array.isArray(path) &&
-          path.length >= 2 &&
-          path.length < 600 &&
-          path.every(
-            (p) =>
-              p &&
-              Number.isFinite(p.x) &&
-              Number.isFinite(p.y) &&
-              p.x >= 0 &&
-              p.x <= 360 &&
-              p.y >= 0 &&
-              p.y < 560,
-          ),
-      )
-    );
-  }
   function unlocked() {
-    const i = wins.indexOf(null);
-    return i < 0 ? 29 : i;
+    return Math.min(chapters.length - 1, wins.findLastIndex(Boolean) + 1);
   }
   try {
     const data = JSON.parse(localStorage.getItem(key));
     if (data) {
       for (const k in preferences)
         if (typeof data.preferences?.[k] === 'boolean') preferences[k] = data.preferences[k];
-      for (const [i, l] of chapters.entries()) {
-        const w = data.wins?.[i];
-        if (!validPlan(w?.paths, l) || !Number.isFinite(w.used) || w.used < 1) break;
-        wins[i] = w;
-      }
+      wins = restoreWins(data.wins);
       if (Number.isInteger(data.index)) resume = index = Math.max(0, Math.min(data.index, unlocked()));
     }
   } catch {}
@@ -89,7 +66,7 @@
     if (!wins[i]) return 0;
     return rating(chapters[i], wins[i].used);
   }
-  function count(from = 0, to = 30) {
+  function count(from = 0, to = chapters.length) {
     return chapters.slice(from, to).reduce((n, l, i) => n + stars(i + from), 0);
   }
   const number = (i) => String(i + 1).padStart(2, '0');
@@ -150,14 +127,12 @@
     $('#library').hidden = true;
     $('#home').hidden = false;
     score.silence(false);
-    $('#total').textContent = '★ ' + count() + ' / 90　·　已救援 ' + wins.filter(Boolean).length + ' / 30';
-    $('#start').textContent = wins.every(Boolean)
-      ? '重温冒险'
-      : wins[0]
-        ? '继续 · ' + number(resume)
-        : '开始冒险';
+    const completed = wins.filter(Boolean).length;
+    $('#total').textContent = `★ ${count()} / ${totalStars}　·　已救援 ${completed} / ${chapters.length}`;
+    $('#start').textContent =
+      completed === chapters.length ? '重温冒险' : completed ? '继续 · ' + number(resume) : '开始冒险';
   }
-  function library(gallery, book = Math.floor(index / 10)) {
+  function library(gallery, book = Math.floor(index / bookSize)) {
     menu();
     $('#home').hidden = true;
     $('#library').hidden = false;
@@ -171,13 +146,15 @@
       title.style.backgroundImage =
         'linear-gradient(#25371722,#2c210d77),url(' + scenery.backgrounds[b] + ')';
       const total = document.createElement('small');
-      total.textContent = '★ ' + count(b * 10, b * 10 + 10) + ' / 30';
+      const start = b * bookSize;
+      const end = Math.min(start + bookSize, chapters.length);
+      total.textContent = '★ ' + count(start, end) + ' / ' + (end - start) * 3;
       title.append(total);
       box.append(title);
       if (book === b) {
         const tiles = document.createElement('div');
         tiles.className = 'tiles';
-        for (let i = b * 10; i < b * 10 + 10; i++) {
+        for (let i = start; i < end; i++) {
           const tile = button(number(i), () => enter(i, gallery));
           tile.disabled = gallery ? !wins[i] : i > unlocked();
           tile.title = chapters[i].name;
@@ -235,19 +212,18 @@
     sparks.length = 0;
     $('#pause').disabled = false;
     $('#hint').disabled = false;
-    $('#hint').textContent = '提示';
     hints = 0;
     score.silence(false);
     message.textContent = level.task;
     meter();
   }
-  function cancelStroke() {
-    used -= core.length(points);
+  function cancelStroke(reason = paths.length ? '再画一笔 · 松手开始' : level.task) {
+    used = strokeStartInk;
     points = [];
     pointer = null;
     phase = 'ready';
     meter();
-    message.textContent = paths.length ? '再画一笔 · 松手开始' : level.task;
+    message.textContent = reason;
   }
   function pause() {
     if (phase === 'menu' || phase === 'lost' || phase === 'won') return;
@@ -271,21 +247,15 @@
       ],
     );
   }
-  function hint() {
-    if (phase !== 'ready' || paused) return;
-    hints++;
-    if (hints === 1) message.textContent = level.hint;
-    else {
-      const guide = level.guide[paths.length];
-      ghost =
-        hints === 2
-          ? [
-              [guide[0], guide[0]],
-              [guide.at(-1), guide.at(-1)],
-            ]
-          : [guide];
-      message.textContent = hints === 2 ? '从一个光点画到另一个光点' : '沿虚线试试 · 三星 ≤ ' + level.target;
+  function showHint(stage) {
+    hints = stage;
+    if (stage === 1) {
+      message.textContent = level.hint;
+      return;
     }
+    const guide = level.guide[paths.length];
+    ghost = stage === 2 ? [[guide[0]], [guide.at(-1)]] : [guide];
+    message.textContent = stage === 2 ? '从一个光点画到另一个光点' : '沿虚线试试 · 三星 ≤ ' + level.target;
   }
   $('#start').onclick = () => enter(resume);
   $('#map').onclick = () => library(false);
@@ -298,7 +268,9 @@
     reset();
   };
   $('#choose').onclick = () => library(false);
-  $('#hint').onclick = hint;
+  $('#hint').onclick = () => {
+    if (phase === 'ready' && !paused) showHint(Math.min(3, hints + 1));
+  };
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && !paused) pause();
     score.silence(document.hidden || paused);
@@ -339,15 +311,15 @@
       used = Math.ceil(used);
       if (!wins[index] || wins[index].used > used) wins[index] = { used, paths };
       const earned = rating(level, used);
-      const last = index === 29;
-      const title = last ? '全程救援成功！' : index % 10 === 9 ? '新世界解锁！' : '小狗安全啦！';
+      const last = index === chapters.length - 1;
+      const title = last ? '全程救援成功！' : (index + 1) % bookSize === 0 ? '新世界解锁！' : '小狗安全啦！';
       const next = index + 1;
       resume = last ? 0 : next;
       save();
       dialog(
         title,
         last
-          ? '30 关完成 · ' + count() + ' / 90 ★'
+          ? `${wins.filter(Boolean).length} 关完成 · ${count()} / ${totalStars} ★`
           : '用墨 ' + used + ' · 最佳 ' + wins[index].used + ' · 三星 ≤ ' + level.target,
         last ? '回到首页' : '下一关',
         last ? menu : () => enter(next),
@@ -380,8 +352,7 @@
             '看提示',
             () => {
               reset();
-              hints = 2;
-              hint();
+              showHint(3);
             },
           ],
           ['选关', () => library(false)],
@@ -401,28 +372,32 @@
       if (Math.abs(p.x - b.x) <= b.w / 2 + 5 && p.y > top - 6 && p.y < top + b.h) p.y = top - 6;
     }
     const a = points.at(-1) || p;
-    const length = Math.hypot(p.x - a.x, p.y - a.y);
-    if (points.length && length < 2) return;
-    if (segmentBlocked(level, a, p)) {
+    if (points.length && geometry.distance(a, p) < settings.stroke.sampleDistance) return;
+    const reserve = (level.guide.length - paths.length - 1) * settings.stroke.minimumLength;
+    const remaining = Math.max(0, level.inkLimit - reserve - used);
+    const { point, length, clipped } = geometry.clipToInk(a, p, remaining);
+    if (segmentBlocked(level, a, point)) {
       message.textContent = '绕开角色和实物再画';
       return;
     }
-    const reserve = (level.guide.length - paths.length - 1) * settings.stroke.minimumLength;
-    if (used + length > level.inkLimit - reserve) {
-      message.textContent = reserve ? '已为下一笔留出墨水' : '墨水不足，试试画短些';
-      return;
-    }
+    if (clipped) message.textContent = reserve ? '已为下一笔留出墨水' : '墨水不足，试试画短些';
+    if (points.length && !length) return;
     if (Math.floor((used + length) / 48) > Math.floor(used / 48))
       score.note(81 + (points.length % 5), 0.07, 0.025);
     used += length;
-    points.push(p);
+    points.push(point);
     meter();
   }
   canvas.onpointerdown = (e) => {
     if (paused || phase !== 'ready' || e.button !== 0) return;
     score.unlock();
+    strokeStartInk = used;
     pointer = e.pointerId;
-    canvas.setPointerCapture(pointer);
+    try {
+      canvas.setPointerCapture(pointer);
+    } catch (error) {
+      if (error.name !== 'NotFoundError') throw error;
+    }
     phase = 'draw';
     message.textContent = paths.length + 1 < level.guide.length ? '第一笔 · 松手后再画一笔' : '松手开始';
     append(e);
@@ -437,34 +412,19 @@
     if (e.pointerId !== pointer) return;
     append(e);
     pointer = null;
-    if (core.length(points) < settings.stroke.minimumLength) {
-      cancelStroke();
-      message.textContent = '再画长一点';
-      return;
-    }
-    let path = core.simplify(points);
-    if (core.length(path) < settings.stroke.minimumLength) path = points;
-    if (paths.length) {
-      const joined = core.snapStroke(
-        path,
-        paths.map((points) => ({ points })),
-      );
-      if (
-        core.length(joined) + used - core.length(points) <= level.inkLimit &&
-        core.length(joined) >= settings.stroke.minimumLength
-      )
-        path = joined;
-    }
-    if (path.slice(1).some((p, i) => segmentBlocked(level, path[i], p))) path = points;
-    used += Math.max(0, core.length(path) - core.length(points));
+    if (core.length(points) < adventure.minimumStroke) return cancelStroke('再画长一点');
+    const path = adventure.finishStroke(level, paths, points, strokeStartInk);
+    if (!path)
+      return cancelStroke(paths.length ? '两笔不能交叉或重叠，可以用端点连接' : '绕开角色和实物再画');
+    used = Math.min(level.inkLimit, Math.max(used, strokeStartInk + core.length(path)));
     paths.push(path);
+    meter();
     points = [];
     ghost = [];
     if (paths.length < level.guide.length) {
       phase = 'ready';
       message.textContent = '再画一笔 · 松手开始';
-      meter();
-      if (hints >= 3) hint();
+      if (hints >= 2) showHint(hints);
     } else launch();
   };
   function launch() {
@@ -489,10 +449,7 @@
       const a = path[i - 1],
         b = path[i],
         d = path[i + 1];
-      const t = Math.min(
-        0.5,
-        4 / Math.max(1, Math.hypot(a.x - b.x, a.y - b.y), Math.hypot(d.x - b.x, d.y - b.y)),
-      );
+      const t = Math.min(0.5, 4 / Math.max(1, geometry.distance(a, b), geometry.distance(d, b)));
       c.lineTo(b.x + (a.x - b.x) * t, b.y + (a.y - b.y) * t);
       c.quadraticCurveTo(b.x, b.y, b.x + (d.x - b.x) * t, b.y + (d.y - b.y) * t);
     }
@@ -502,7 +459,7 @@
       c.globalAlpha = 0.32;
       c.setLineDash([4, 9]);
     }
-    c.lineWidth = ghost ? 3 : 12;
+    c.lineWidth = ghost ? 3 : settings.stroke.width;
     c.strokeStyle = '#161937';
     c.shadowColor = '#13153455';
     c.shadowBlur = 6;
@@ -559,7 +516,7 @@
     } else if (phase === 'run') {
       let distance = Infinity;
       for (const { position } of [...sim.bees, ...sim.balls]) {
-        const d = Math.hypot(position.x - pos.x, position.y - pos.y);
+        const d = geometry.distance(position, pos);
         if (d < distance) {
           distance = d;
           target = position.x;
@@ -599,19 +556,19 @@
     level.dogs.forEach((dog, i) => {
       const pos = sim?.dogs[i].position || dog;
       const base = level.platforms.find(
-        (p) => Math.abs(pos.x - p.x) <= p.w / 2 && Math.abs(p.y - p.h / 2 - pos.y - 36) < 5,
+        (p) => Math.abs(pos.x - p.x) <= p.w / 2 && Math.abs(p.y - p.h / 2 - pos.y - core.DOG_RADIUS) < 5,
       );
       if (base) {
         c.fillStyle = '#50432055';
         c.beginPath();
-        c.ellipse(pos.x, pos.y + 36, 42, 5, 0, 0, Math.PI * 2);
+        c.ellipse(pos.x, pos.y + core.DOG_RADIUS, 42, 5, 0, 0, Math.PI * 2);
         c.fill();
       }
       drawPuppy(pos, age, i);
     });
     if (!sim) {
       for (const path of ghost) {
-        if (path[0] === path[1]) {
+        if (path.length === 1) {
           c.fillStyle = '#ffc421';
           c.beginPath();
           c.arc(path[0].x, path[0].y, 9 + Math.sin(time * 6) * 2, 0, 2 * Math.PI);
@@ -633,12 +590,7 @@
       });
     }
     for (const pin of level.pins) {
-      if (
-        !sim &&
-        [...paths, points].some((path) =>
-          path.slice(1).some((p, i) => core.pointSegmentDistance(pin, path[i], p) <= 15),
-        )
-      ) {
+      if (!sim && adventure.touchesPin([...paths, points], pin)) {
         c.beginPath();
         c.arc(pin.x, pin.y, 18, 0, Math.PI * 2);
         c.strokeStyle = '#fffbd3';

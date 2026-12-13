@@ -1,6 +1,6 @@
 (function (root, factory) {
   const config = typeof module === 'object' && module.exports
-    ? require('/immutable/apps/save-the-doge/game-config.957bb6d1035522ff5bae9914573eaa43fc822c95ab2547f5fd4ae04dec965aa3.js')
+    ? require('/immutable/apps/save-the-doge/game-config.a23b600acda9337a0748ad0c6609412923b646f0ecd5bd5e6490f814dd512e02.js')
     : root.SaveTheDoge.config;
   const api = factory(config);
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -20,6 +20,17 @@
     return Math.hypot(point.x - start.x - t * dx, point.y - start.y - t * dy);
   }
 
+  function clipToInk(a, b, remaining) {
+    const span = distance(a, b);
+    if (span <= remaining) return { point: b, length: span, clipped: false };
+    const t = remaining / span;
+    return {
+      point: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t },
+      length: remaining,
+      clipped: true
+    };
+  }
+
   function simplify(points, tolerance = stroke.simplifyTolerance) {
     if (points.length <= 2) return clone(points);
     let maximumDistance = 0, splitIndex = 0;
@@ -35,5 +46,5 @@
       .concat(simplify(points.slice(splitIndex), tolerance));
   }
 
-  return { clone, distance, length, pointSegmentDistance, simplify };
+  return { clone, distance, length, clipToInk, pointSegmentDistance, simplify };
 });

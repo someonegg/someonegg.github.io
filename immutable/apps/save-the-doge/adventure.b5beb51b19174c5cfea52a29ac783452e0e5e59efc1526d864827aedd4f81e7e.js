@@ -1,7 +1,12 @@
 // Design coordinates are in the 360 × 640 playfield. Platforms use their top edge.
-const worlds = ['蜂蜜草原', '河谷奇遇', '奇妙工坊'];
-const chapters = (() => {
-  const stages = [];
+SaveTheDoge.adventure = (() => {
+  const {
+    config: settings,
+    meadow: { meadow, swarm, startRescue },
+  } = SaveTheDoge;
+  const worlds = ['蜂蜜草原', '河谷奇遇', '奇妙工坊'];
+  const bookSize = 10;
+  const chapters = [];
   const pt = (x, y) => ({ x, y });
   const path = (...xy) => Array.from({ length: xy.length / 2 }, (_, i) => pt(xy[i * 2], xy[i * 2 + 1]));
   const ledge = (left, right, top, h = 28) => ({ x: (left + right) / 2, y: top + h / 2, w: right - left, h });
@@ -30,12 +35,12 @@ const chapters = (() => {
   const goal = '让小狗滚到红旗处';
   const nails = '画线穿过金钉就能固定';
   function add(name, task, hint, dogs, platforms, bees, guide, extra = {}) {
-    const i = stages.length;
-    const book = Math.floor(i / 10);
+    const i = chapters.length;
+    const book = Math.floor(i / bookSize);
     const spawn = bees || [];
     const hives = spawn.length ? [{ ...spawn[0], count: spawn.length }] : [];
     const size = Math.ceil(guide.reduce((v, p) => v + DogeCore.length(p), 0));
-    stages.push({
+    chapters.push({
       id: 'rescue-' + i,
       name,
       task,
@@ -330,126 +335,201 @@ const chapters = (() => {
     [path(50, 435, 50, 226, 310, 226, 310, 435), path(24, 455, 335, 455)],
     { balls: path(180, 119), pins: path(50, 226), strong: true },
   );
-  return stages;
-})();
 
-function segmentBlocked(level, a, b) {
-  const distance = (p) => DogeCore.pointSegmentDistance(p, a, b);
-  if (
-    level.dogs.some((p) => distance(p) < 43) ||
-    level.spawn.some((p) => distance(p) < 18) ||
-    level.hives.some((p) => distance(p) < 31) ||
-    level.balls.some((p) => distance(p) < 26) ||
-    (level.weight && distance(level.weight) < 25)
-  )
-    return true;
-  return level.platforms.some((p) => {
-    let low = 0,
-      high = 1;
-    for (const axis of ['x', 'y']) {
-      const half = (axis === 'x' ? p.w : p.h) / 2 + 5.9;
-      const d = b[axis] - a[axis],
-        offset = p[axis] - a[axis];
-      if (!d) {
-        if (Math.abs(offset) > half) return false;
-        continue;
+  function segmentBlocked(level, a, b) {
+    const distance = (p) => DogeCore.pointSegmentDistance(p, a, b);
+    if (
+      level.dogs.some((p) => distance(p) < DogeCore.DOG_RADIUS + settings.stroke.width / 2 + 1) ||
+      level.spawn.some((p) => distance(p) < 18) ||
+      level.hives.some((p) => distance(p) < 31) ||
+      level.balls.some((p) => distance(p) < 26) ||
+      (level.weight && distance(level.weight) < 25)
+    )
+      return true;
+    return level.platforms.some((p) => {
+      let low = 0,
+        high = 1;
+      for (const axis of ['x', 'y']) {
+        const half = (axis === 'x' ? p.w : p.h) / 2 + 5.9;
+        const d = b[axis] - a[axis],
+          offset = p[axis] - a[axis];
+        if (!d) {
+          if (Math.abs(offset) > half) return false;
+          continue;
+        }
+        const t1 = (offset - half) / d,
+          t2 = (offset + half) / d;
+        low = Math.max(low, Math.min(t1, t2));
+        high = Math.min(high, Math.max(t1, t2));
       }
-      const t1 = (offset - half) / d,
-        t2 = (offset + half) / d;
-      low = Math.max(low, Math.min(t1, t2));
-      high = Math.min(high, Math.max(t1, t2));
-    }
-    return low <= high;
-  });
-}
+      return low <= high;
+    });
+  }
 
-function buildRescue(level, paths) {
-  const { Body, Bodies, Composite, Events, Constraint } = Matter;
-  const sim = startRescue(paths[0], level, paths);
-  const add = (body) => {
-    Composite.add(sim.engine.world, body);
-    return body;
-  };
-  sim.dogs = [
-    sim.dog,
-    ...level.dogs.slice(1).map((p) => add(Bodies.circle(p.x, p.y, 36, { ...settings.dog, label: 'dog' }))),
-  ];
-  sim.balls = level.balls.map((p) =>
-    add(Bodies.circle(p.x, p.y, 18, { label: 'ball', density: 0.004, restitution: 0.32 })),
-  );
-  if (level.weight)
-    sim.weight = add(
-      Bodies.rectangle(level.weight.x, level.weight.y, 36, 42, { density: 0.0155, friction: 1 }),
-    );
-  level.platforms.forEach((p, i) => {
-    if (!p.pivot) return;
-    Composite.remove(sim.engine.world, sim.terrain[i]);
-    const body = (sim.terrain[i] = add(
-      Bodies.rectangle(p.x, p.y, p.w, p.h, { friction: 1, label: 'terrain' }),
-    ));
-    Body.setDensity(body, 0.002);
-    body.frictionAir = 0.09;
-    sim.beam = body;
-    add(Constraint.create({ bodyA: body, pointB: { ...body.position }, length: 0, stiffness: 1 }));
-  });
-  for (const body of sim.lines) {
-    const locked = level.pins.some((pin) =>
-      DogeCore.worldStrokePoints(body).some((path) =>
-        path.slice(1).some((p, i) => DogeCore.pointSegmentDistance(pin, path[i], p) <= 15),
+  const minimumStroke = settings.stroke.minimumLength - settings.stroke.comparisonEpsilon;
+  function finishStroke(level, paths, points, strokeStartInk) {
+    const strokes = paths.map((points) => ({ points }));
+    const valid = (path) => {
+      const length = DogeCore.length(path);
+      return (
+        length >= minimumStroke &&
+        strokeStartInk + length <= level.inkLimit + settings.stroke.comparisonEpsilon &&
+        !path.slice(1).some((p, i) => segmentBlocked(level, path[i], p)) &&
+        !DogeCore.strokeIntersectionInvalid(path, strokes)
+      );
+    };
+    // Prefer a smooth joint, but keep the drawn route if simplification cuts through an obstacle.
+    for (const candidate of [DogeCore.simplify(points), points]) {
+      if (strokes.length) {
+        const joined = DogeCore.snapStroke(candidate, strokes);
+        if (valid(joined)) return joined;
+      }
+      if (valid(candidate)) return candidate;
+    }
+    return null;
+  }
+
+  function touchesPin(paths, pin) {
+    return paths.some((path) =>
+      path.some(
+        (point, i) =>
+          i > 0 && DogeCore.pointSegmentDistance(pin, path[i - 1], point) <= settings.stroke.pinDistance,
       ),
     );
-    if (locked) Body.setStatic(body, true);
   }
-  if (level.strong) {
-    const bee = sim.bees[0];
-    Body.setDensity(bee, 0.00072);
-    bee.plugin.strong = true;
-  }
-  Events.on(sim.engine, 'collisionStart', ({ pairs }) => {
-    for (const pair of pairs) {
-      const labels = [pair.bodyA.parent.label, pair.bodyB.parent.label];
-      if (labels.includes('ball') && labels.includes('dog')) sim.fail('ball', sim.dog.position);
-    }
-  });
-  return sim;
-}
 
-function advanceRescue(sim) {
-  const { level } = sim;
-  level.platforms.forEach((p, i) => {
-    if (p.travel)
-      Matter.Body.setPosition(
-        sim.terrain[i],
-        { x: p.x + (p.travel * (1 - Math.cos(sim.ticks * 0.036))) / 2, y: p.y },
-        true,
+  function buildRescue(level, paths) {
+    const { Body, Bodies, Composite, Events, Constraint } = Matter;
+    const sim = startRescue(paths[0], level, paths);
+    const add = (body) => {
+      Composite.add(sim.engine.world, body);
+      return body;
+    };
+    for (const { x, y } of level.dogs.slice(1)) {
+      sim.dogs.push(add(Bodies.circle(x, y, DogeCore.DOG_RADIUS, { ...settings.dog, label: 'dog' })));
+    }
+    sim.balls = level.balls.map((p) =>
+      add(Bodies.circle(p.x, p.y, 18, { label: 'ball', density: 0.004, restitution: 0.32 })),
+    );
+    if (level.weight)
+      sim.weight = add(
+        Bodies.rectangle(level.weight.x, level.weight.y, 36, 42, { density: 0.0155, friction: 1 }),
       );
-  });
-  if (level.wind) {
-    for (const body of [...sim.lines, ...sim.dogs]) {
-      if (!body.isStatic)
-        Matter.Body.applyForce(body, body.position, { x: body.mass * 0.00014 * level.wind, y: 0 });
+    level.platforms.forEach((p, i) => {
+      if (!p.pivot) return;
+      Composite.remove(sim.engine.world, sim.terrain[i]);
+      const body = (sim.terrain[i] = add(
+        Bodies.rectangle(p.x, p.y, p.w, p.h, { friction: 1, label: 'terrain' }),
+      ));
+      Body.setDensity(body, 0.002);
+      body.frictionAir = 0.09;
+      sim.beam = body;
+      add(Constraint.create({ bodyA: body, pointB: { ...body.position }, length: 0, stiffness: 1 }));
+    });
+    if (level.pins.length) {
+      for (const body of sim.lines) {
+        const lines = DogeCore.worldStrokePoints(body);
+        if (level.pins.some((pin) => touchesPin(lines, pin))) Body.setStatic(body, true);
+      }
+    }
+    if (level.strong) {
+      const bee = sim.bees[0];
+      Body.setDensity(bee, 0.00072);
+      bee.plugin.strong = true;
+    }
+    Events.on(sim.engine, 'collisionStart', ({ pairs }) => {
+      for (const pair of pairs) {
+        const a = pair.bodyA.parent,
+          b = pair.bodyB.parent;
+        if (a.label === 'ball' && b.label === 'dog') sim.fail('ball', b.position);
+        if (b.label === 'ball' && a.label === 'dog') sim.fail('ball', a.position);
+      }
+    });
+    return sim;
+  }
+
+  function advanceRescue(sim) {
+    if (sim.result) return sim.result;
+    const { level } = sim;
+    level.platforms.forEach((p, i) => {
+      if (p.travel)
+        Matter.Body.setPosition(
+          sim.terrain[i],
+          { x: p.x + (p.travel * (1 - Math.cos(sim.ticks * 0.036))) / 2, y: p.y },
+          true,
+        );
+    });
+    if (level.wind) {
+      for (const body of [...sim.lines, ...sim.dogs]) {
+        if (!body.isStatic)
+          Matter.Body.applyForce(body, body.position, { x: body.mass * 0.00014 * level.wind, y: 0 });
+      }
+    }
+    if (sim.beam) {
+      const b = sim.beam;
+      const angle = Math.max(-0.24, Math.min(0.24, b.angle));
+      if (angle !== b.angle) {
+        Matter.Body.setAngle(b, angle);
+        Matter.Body.setAngularVelocity(b, 0);
+      }
+      Matter.Body.applyForce(b, { x: b.position.x + 100, y: b.position.y }, { x: 0, y: -0.12 * b.angle });
+    }
+    return sim.step(checkOutcome);
+  }
+
+  function checkOutcome(sim) {
+    const { level, ticks } = sim;
+    const expired = ticks >= DogeCore.TOTAL_STEPS;
+    if (expired && level.weight && sim.beam && Math.abs(sim.beam.angle) > 0.065)
+      sim.fail('balance', sim.beam.position);
+    if (level.goal && !sim.result) {
+      const p = sim.dog.position;
+      if (Math.hypot(p.x - level.goal.x, p.y - level.goal.y) < 39) sim.result = { state: 'won', ticks };
+      else if (expired) sim.fail('timeout', p);
     }
   }
-  if (sim.beam) {
-    const b = sim.beam;
-    const angle = Math.max(-0.24, Math.min(0.24, b.angle));
-    if (angle !== b.angle) {
-      Matter.Body.setAngle(b, angle);
-      Matter.Body.setAngularVelocity(b, 0);
-    }
-    Matter.Body.applyForce(b, { x: b.position.x + 100, y: b.position.y }, { x: 0, y: -0.12 * b.angle });
+
+  function validPoint(p) {
+    return (
+      Number.isFinite(p?.x) &&
+      p.x >= 0 &&
+      p.x <= settings.world.width &&
+      Number.isFinite(p.y) &&
+      p.y >= 0 &&
+      p.y < 560
+    );
   }
-  sim.step();
-  for (const { position: p } of sim.dogs) {
-    if (p.y + 36 > level.dangerY || p.x < -36 || p.x > 396) sim.result = { state: 'lost', reason: 'fall' };
+
+  function validPlan(plan, level) {
+    if (!Array.isArray(plan) || plan.length !== level.guide.length) return false;
+    // Include the starting point and a final segment shorter than the sampling distance.
+    const maxPoints = Math.floor(level.inkLimit / settings.stroke.sampleDistance) + 2;
+    return plan.every(
+      (path) => Array.isArray(path) && path.length >= 2 && path.length <= maxPoints && path.every(validPoint),
+    );
   }
-  if (level.weight && sim.result?.state === 'won' && Math.abs(sim.beam.angle) > 0.065)
-    sim.result = { state: 'lost', reason: 'balance' };
-  if (level.goal) {
-    const p = sim.dog.position;
-    if (Math.hypot(p.x - level.goal.x, p.y - level.goal.y) < 39 && !sim.result?.reason)
-      sim.result = { state: 'won' };
-    else if (sim.result?.state === 'won') sim.result = { state: 'lost', reason: 'timeout' };
+
+  function restoreWins(records) {
+    return chapters.map((level, i) => {
+      const win = records?.[i];
+      if (!validPlan(win?.paths, level) || !Number.isFinite(win.used) || win.used < 1) return null;
+      return {
+        used: win.used,
+        paths: win.paths.map((path) => path.map(({ x, y }) => ({ x, y }))),
+      };
+    });
   }
-  return sim.result;
-}
+
+  return {
+    minimumStroke,
+    finishStroke,
+    touchesPin,
+    restoreWins,
+    worlds,
+    bookSize,
+    chapters,
+    segmentBlocked,
+    buildRescue,
+    advanceRescue,
+  };
+})();

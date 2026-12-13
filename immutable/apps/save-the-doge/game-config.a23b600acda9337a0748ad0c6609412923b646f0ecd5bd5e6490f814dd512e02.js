@@ -10,6 +10,8 @@
     stroke: {
       width: 12,
       snapDistance: 12,
+      pinDistance: 15,
+      sampleDistance: 2,
       minimumLength: 18,
       segmentEpsilon: 0.01,
       comparisonEpsilon: 1e-8,

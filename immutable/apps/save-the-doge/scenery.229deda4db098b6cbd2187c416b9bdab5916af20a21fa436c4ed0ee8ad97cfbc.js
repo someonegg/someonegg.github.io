@@ -1,5 +1,5 @@
 // The geometry here follows the same bodies and dimensions as the simulation.
-const scenery = (() => {
+SaveTheDoge.scenery = (() => {
   const grass = new Image();
   grass.src = './assets/meadow.webp';
   const backgrounds = ['./assets/field.webp', './assets/valley.webp', './assets/shop.webp'];
@@ -87,7 +87,7 @@ const scenery = (() => {
     c.restore();
   }
   function paint(c, level, sim, t, honey) {
-    const first = level === chapters[0];
+    const first = level === SaveTheDoge.adventure.chapters[0];
     if (!first) level.platforms.forEach((p, i) => platform(c, level, p, sim?.terrain[i]));
     if (level.hives.length) {
       const { x, y } = level.hives[0];
@@ -141,7 +141,7 @@ const scenery = (() => {
       c.restore();
       rect(c, 111, 155, 138, 14, 7, '#b95530');
       rect(c, 160, 155, 40, 14, 3, '#32ae73');
-      disk(c, 180 + Math.max(-61, Math.min(61, (sim?.beam.angle || 0) * 300)), 162, 7, 'white');
+      disk(c, 180 + Math.max(-61, Math.min(61, (sim?.beam?.angle || 0) * 300)), 162, 7, 'white');
     }
     level.balls.forEach((ball, i) => {
       const p = sim?.balls[i].position || ball;

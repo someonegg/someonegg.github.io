@@ -113,6 +113,7 @@ i {
   transform-origin: left;
 }
 footer {
+  background: linear-gradient(90deg, transparent, #33221555, transparent);
   bottom: max(3%, env(safe-area-inset-bottom));
   color: white;
   text-shadow: 0 2px 4px #431e08;
@@ -123,23 +124,31 @@ footer b {
   left: 50%;
   transform: translateX(-50%);
   letter-spacing: 0.25cqw;
+  font-size: 3.7cqw;
+  white-space: nowrap;
 }
-footer button,
-footer a {
+footer button {
   background: #41220cb0;
   border-radius: 8cqw;
   box-shadow: none;
   border: 1px solid #ffeebe55;
   padding: 2cqw 3cqw;
+  font-size: 4cqw;
+  width: auto;
+  height: 10cqw;
+  min-width: 17cqw;
 }
 output {
   position: absolute;
-  top: 84%;
   left: 50%;
-  transform: translateX(-50%);
   padding: 2cqw 5cqw;
-  white-space: nowrap;
-  font-size: 4cqw;
+  width: max-content;
+  max-width: 94%;
+  white-space: normal;
+  text-align: center;
+  top: 85%;
+  transform: translate(-50%, -35%);
+  font-size: 3.8cqw;
   pointer-events: none;
 }
 output:empty {
@@ -147,13 +156,14 @@ output:empty {
 }
 section {
   position: absolute;
-  top: 22%;
-  width: 72%;
-  left: 14%;
   text-align: center;
   padding: 5cqw;
   font-size: 4cqw;
   border-radius: 7cqw;
+  width: 82%;
+  left: 9%;
+  top: 18%;
+  z-index: 5;
 }
 h1 {
   margin: 1cqw;
@@ -179,25 +189,6 @@ section button {
 }
 [hidden] {
   display: none !important;
-}
-footer button {
-  font-size: 4cqw;
-  width: auto;
-  height: 10cqw;
-  min-width: 17cqw;
-}
-footer b {
-  font-size: 3.7cqw;
-  white-space: nowrap;
-}
-footer {
-  background: linear-gradient(90deg, transparent, #33221555, transparent);
-}
-section {
-  width: 82%;
-  left: 9%;
-  top: 18%;
-  z-index: 5;
 }
 #actions {
   display: flex;
@@ -248,17 +239,18 @@ section {
   position: absolute;
   top: 14%;
   width: 100%;
-  font-size: 14cqw;
-  letter-spacing: -0.6cqw;
   font-weight: 1000;
   color: #733d22;
   paint-order: stroke fill;
   -webkit-text-stroke: 1.6cqw #fff8db;
-  text-shadow:
-    0 1.6cqw #ffb439,
-    0 2.1cqw #975927,
-    0 3cqw 3cqw #51311544;
   transform: rotate(-4deg);
+  letter-spacing: 0.1cqw;
+  font-size: 13cqw;
+  text-shadow:
+    0 0.9cqw #fff5c8,
+    0 1.8cqw #ffb439,
+    0 2.2cqw #975927,
+    0 3cqw 3cqw #51311544;
 }
 .logo small {
   display: block;
@@ -427,24 +419,6 @@ section[data-kind='settings'] #actions button {
   .visitor {
     animation: none;
   }
-}
-.logo {
-  letter-spacing: 0.1cqw;
-  font-size: 13cqw;
-  text-shadow:
-    0 0.9cqw #fff5c8,
-    0 1.8cqw #ffb439,
-    0 2.2cqw #975927,
-    0 3cqw 3cqw #51311544;
-}
-output {
-  width: max-content;
-  max-width: 94%;
-  white-space: normal;
-  text-align: center;
-  top: 85%;
-  transform: translate(-50%, -35%);
-  font-size: 3.8cqw;
 }
 main:has(section:not([hidden])) #lobby {
   pointer-events: none;
