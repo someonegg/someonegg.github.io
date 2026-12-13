@@ -2,15 +2,15 @@
 SaveTheDoge.adventure = (() => {
   const {
     config: settings,
-    meadow: { meadow, swarm, startRescue },
+    meadow: { startRescue },
   } = SaveTheDoge;
-  const worlds = ['蜂蜜草原', '河谷奇遇', '奇妙工坊'];
+  const worlds = ['河谷奇遇', '奇妙工坊', '机关乐园'];
   const bookSize = 10;
+  const settleSteps = settings.simulation.stepsPerSecond * 1.5;
   const chapters = [];
   const pt = (x, y) => ({ x, y });
   const path = (...xy) => Array.from({ length: xy.length / 2 }, (_, i) => pt(xy[i * 2], xy[i * 2 + 1]));
   const ledge = (left, right, top, h = 28) => ({ x: (left + right) / 2, y: top + h / 2, w: right - left, h });
-  const floor = ledge(-10, 370, 494, 90);
   const hills = (left, right, y = 430) => [ledge(-10, left, y, 160), ledge(right, 370, y, 160)];
   const roof = (x, y, r = 61, h = 97) =>
     path(
@@ -28,9 +28,7 @@ SaveTheDoge.adventure = (() => {
       y - 8,
     );
   const east = path(305, 140, 265, 189, 226, 223);
-  const west = path(55, 140, 98, 189, 138, 223);
   const both = path(55, 140, 104, 193, 305, 140, 256, 193);
-  const protect = '护住小狗，撑过 6 秒';
   const catchDog = '接住小狗，别落水';
   const goal = '让小狗滚到红旗处';
   const nails = '画线穿过金钉就能固定';
@@ -40,6 +38,9 @@ SaveTheDoge.adventure = (() => {
     const spawn = bees || [];
     const hives = spawn.length ? [{ ...spawn[0], count: spawn.length }] : [];
     const size = Math.ceil(guide.reduce((v, p) => v + DogeCore.length(p), 0));
+    const requires = ['switch', 'spring', 'fragile'].filter((key) => platforms.some((p) => p[key]));
+    if (extra.ride) requires.push('ride');
+    if (extra.balls && platforms.some((p) => p.pivot)) requires.push('pivot');
     chapters.push({
       id: 'rescue-' + i,
       name,
@@ -54,114 +55,27 @@ SaveTheDoge.adventure = (() => {
       book,
       pins: [],
       balls: [],
-      dangerY: book === 1 ? 514 : 550,
+      dangerY: book === 0 ? 514 : 550,
       inkLimit: Math.max(380, Math.ceil(size * 1.8)),
       target: Math.ceil(size * 1.07),
+      catch: book === 0 && !spawn.length && !extra.goal,
+      requires,
+      duration: (book === 2 ? 10 : 6) * settings.simulation.stepsPerSecond,
       ...extra,
     });
   }
-  add(
-    '第一顶小屋',
-    '一笔护住小狗，撑过 6 秒',
-    '画一道拱门，两脚踩稳草地。',
-    [meadow.dog],
-    meadow.platforms,
-    swarm,
-    [roof(180, 494, 75, 113)],
-    { ...meadow, target: 340 },
-  );
-  add(
-    '草地小窝',
-    protect,
-    '让屋顶搭在两道矮墙上。',
-    path(180, 458),
-    [floor, ledge(77, 122, 401, 93), ledge(238, 283, 401, 93)],
-    east,
-    [path(96, 393, 262, 393)],
-  );
-  add(
-    '半山腰',
-    protect,
-    '把防线的两脚收进草台边缘。',
-    path(122, 357),
-    [ledge(10, 235, 393), ledge(10, 31, 350, 43)],
-    east,
-    [roof(122, 393, 69)],
-  );
-  add(
-    '堵住洞口',
-    protect,
-    '横着的草台就是屋顶，封住左侧。',
-    path(249, 458),
-    [floor, ledge(163, 346, 329), ledge(306, 346, 357, 137)],
-    west,
-    [path(182, 366, 182, 486)],
-  );
-  add(
-    '左右夹击',
-    protect,
-    '金色的大力蜂撞得更重，底要宽。',
-    path(180, 458),
-    [floor],
-    both,
-    [roof(180, 494, 96)],
-    { strong: true },
-  );
-  add('跑到一起', '两只都要保护好', '一个大屋顶，两只一起躲。', path(120, 458, 240, 458), [floor], west, [
-    roof(180, 494, 126, 112),
-  ]);
-  add(
-    '脚底嗡嗡',
-    protect,
-    '底下也有蜜蜂，右脚要落在缺口左边。',
-    path(125, 350),
-    [ledge(41, 174, 386), ledge(200, 318, 386)],
-    path(271, 468, 219, 465, 95, 154),
-    [roof(125, 386, 47, 91)],
-  );
-  add(
-    '斜屋顶',
-    protect,
-    '左右两端可以落在不同高度。',
-    path(173, 458),
-    [floor, ledge(0, 102, 360, 134), ledge(245, 360, 416, 78)],
-    both,
-    [path(71, 350, 192, 342, 270, 407)],
-  );
-  add(
-    '双层草甸',
-    '两笔，分别保护两只',
-    '先画上层，再画下层。',
-    path(103, 288, 262, 458),
-    [ledge(12, 194, 324), floor],
-    path(307, 138, 266, 197, 46, 411),
-    [roof(103, 324), roof(262, 494)],
-  );
-  add(
-    '蜂王巡山',
-    '两笔，守住两座小岛',
-    '让两边的防线都站在平台内。',
-    path(85, 385, 275, 357),
-    [ledge(0, 168, 421), ledge(192, 360, 393), ledge(0, 10, 378, 43), ledge(350, 360, 350, 43)],
-    both,
-    [roof(85, 421, 56), roof(275, 393, 56)],
-    { strong: true },
-  );
-
-  add('第一座桥', catchDog, '桥两端要跨过河岸。', path(180, 205), hills(97, 263), null, [
+  add('第一座桥', '一笔架桥，松手接住小狗', '桥两端要跨过河岸。', path(180, 205), hills(97, 263), null, [
     path(67, 420, 293, 420),
   ]);
-  add('弯弯的河', catchDog, '画条浅浅的弧线兜住它。', path(125, 180), hills(70, 258, 388), null, [
-    path(42, 377, 84, 377, 140, 419, 205, 419, 246, 377, 287, 377),
-  ]);
   add(
-    '高低两岸',
-    catchDog,
-    '右岸更低，试试在中间留个凹槽。',
-    path(188, 216),
-    [ledge(0, 85, 340, 220), ledge(266, 360, 420, 140)],
+    '弯弯的河',
+    '有微风，画个弧线兜住它',
+    '两端搭岸，中间向下弯。',
+    path(125, 180),
+    hills(70, 258, 388),
     null,
-    [path(64, 330, 94, 330, 148, 427, 211, 427, 251, 411, 299, 411)],
+    [path(42, 377, 84, 377, 140, 419, 205, 419, 246, 377, 287, 377)],
+    { wind: 0.55, legacy: { wind: 0 } },
   );
   add(
     '一起落下',
@@ -171,6 +85,15 @@ SaveTheDoge.adventure = (() => {
     hills(54, 306),
     null,
     [path(28, 420, 334, 420)],
+  );
+  add(
+    '高低两岸',
+    catchDog,
+    '右岸更低，试试在中间留个凹槽。',
+    path(188, 216),
+    [ledge(0, 85, 340, 220), ledge(266, 360, 420, 140)],
+    null,
+    [path(64, 330, 94, 330, 148, 427, 211, 427, 251, 411, 299, 411)],
   );
   add(
     '悬空金钉',
@@ -232,6 +155,7 @@ SaveTheDoge.adventure = (() => {
     { pins: path(98, 216) },
   );
 
+  const pad = (x, y) => ({ ...ledge(x - 38, x + 38, y, 16), switch: true });
   const bench = ledge(12, 348, 483, 35);
   const seesaw = { x: 180, y: 420, w: 276, h: 22, pivot: true };
   const drop = '挡住落下的铁球';
@@ -267,23 +191,45 @@ SaveTheDoge.adventure = (() => {
   );
   add(
     '铁雨',
-    drop,
-    '用金钉撑住一把大伞。',
+    '引铁球压绿钮，撑起防护板',
+    '画一段短坡，让左球先碰到绿钮。',
     path(183, 447),
-    [bench],
+    [bench, pad(105, 175), { ...ledge(106, 300, 364), shutter: true }],
     null,
-    [path(44, 350, 180, 281, 320, 350)],
-    { balls: path(96, 131, 179, 170, 266, 105), pins: path(180, 281) },
+    [path(16, 131, 60, 166)],
+    {
+      balls: path(49, 99, 197, 109, 263, 135),
+      pins: path(16, 131),
+      legacy: {
+        platforms: [bench],
+        balls: path(96, 131, 179, 170, 266, 105),
+        pins: path(180, 281),
+        inkLimit: 557,
+        target: 331,
+      },
+    },
   );
   add(
     '传送台',
-    '接住小狗，小心移动的木板',
-    '固定一条吊床，让木板从下方通过。',
+    '让小狗搭上木板，到达红旗',
+    '从右边金钉向左下画，落到驶来的木板上。',
     path(264, 158),
-    [{ ...ledge(0, 105, 412), travel: 178 }],
+    [{ ...ledge(0, 132, 432), travel: 197 }],
     null,
-    [path(84, 300, 176, 365, 277, 365, 325, 286)],
-    { pins: path(84, 300) },
+    [path(310, 235, 154, 322)],
+    {
+      pins: path(310, 235),
+      goal: pt(253, 396),
+      ride: true,
+      legacy: {
+        platforms: [{ ...ledge(0, 105, 412), travel: 178 }],
+        pins: path(84, 300),
+        goal: null,
+        ride: false,
+        inkLimit: 553,
+        target: 329,
+      },
+    },
   );
   add(
     '逆风屋',
@@ -334,6 +280,123 @@ SaveTheDoge.adventure = (() => {
     both,
     [path(50, 435, 50, 226, 310, 226, 310, 435), path(24, 455, 335, 455)],
     { balls: path(180, 119), pins: path(50, 226), strong: true },
+  );
+
+  // Park switches latch on the first impact. Distances and launch speeds use playfield units.
+  const lift = (left, right, y, rise) => ({ ...ledge(left, right, y), rise });
+  const spring = (left, right, y, vx, vy) => ({ ...ledge(left, right, y), spring: { x: vx, y: vy } });
+  const gate = (left, right, y) => ({ ...ledge(left, right, y, 18), gate: true });
+  const chute = path(26, 187, 155, 264);
+  add(
+    '打开大门',
+    '铁球压下绿钮，打开闸门',
+    '从左上金钉向右下画，送铁球到绿钮。',
+    path(277, 242),
+    [pad(200, 329), gate(218, 340, 278), ledge(211, 360, 485)],
+    null,
+    [chute],
+    { pins: [chute[0]], balls: path(66, 110), goal: pt(277, 449) },
+  );
+  add(
+    '弹弹乐',
+    '送小狗上弹簧，跳到红旗',
+    '沿金钉画短滑道，落在橙色弹簧上。',
+    path(59, 143),
+    [spring(115, 216, 467, 4, -12), ledge(256, 360, 343)],
+    null,
+    [path(22, 227, 127, 315)],
+    { pins: path(22, 227), goal: pt(305, 307) },
+  );
+  add(
+    '小狗电梯',
+    '用铁球启动升降台',
+    '从右侧金钉向左下画，瞄准绿钮。',
+    path(65, 433),
+    [lift(8, 125, 469, 240), pad(164, 359)],
+    null,
+    [path(335, 190, 218, 278)],
+    { pins: path(335, 190), balls: path(298, 107), goal: pt(65, 193) },
+  );
+  add(
+    '破墙而出',
+    '用铁球砸碎裂纹木板',
+    '把铁球引到木板左端，避开右边的小狗。',
+    path(286, 332),
+    [{ ...ledge(130, 350, 368), fragile: true }, ledge(224, 360, 497)],
+    null,
+    [path(21, 200, 116, 264)],
+    { pins: path(21, 200), balls: path(59, 118), goal: pt(286, 461) },
+  );
+  add(
+    '重量的秘密',
+    '送铁球上跷跷板，抬起小狗',
+    '向左下画短坡，让铁球落在木板左端。',
+    path(274, 373),
+    [seesaw, ledge(312, 335, 312, 97)],
+    null,
+    [path(224, 193, 132, 258)],
+    { pins: path(224, 193), balls: path(190, 110), heavy: true, goal: pt(272, 303) },
+  );
+  add(
+    '空中接力',
+    '接住弹起的小狗，送到红旗',
+    '从空中的金钉向右下画，接上右边高台。',
+    path(54, 271),
+    [spring(0, 112, 480, 4.5, -17), ledge(277, 360, 389)],
+    null,
+    [path(157, 304, 294, 375)],
+    { pins: path(157, 304), goal: pt(316, 353) },
+  );
+  add(
+    '兵分两路',
+    '两笔，先开门再送小狗到旗边',
+    '上方接铁球去绿钮，下方接小狗向左滑。',
+    path(277, 207),
+    [pad(167, 287), gate(225, 341, 243), ledge(0, 102, 496)],
+    null,
+    [path(26, 165, 129, 225), path(322, 318, 79, 480)],
+    { pins: path(26, 165, 322, 318), balls: path(65, 99), goal: pt(49, 460) },
+  );
+  add(
+    '蜂巢危机',
+    '压下绿钮，封住蜂群再开门',
+    '向右下引导铁球，绿钮会同时关上蜂巢。',
+    path(286, 315),
+    [
+      pad(161, 285),
+      gate(217, 353, 351),
+      ledge(217, 360, 498),
+      ledge(203, 219, 241, 400),
+      { ...ledge(203, 219, -10, 251), shutter: true },
+    ],
+    path(40, 355, 81, 410, 27, 464),
+    [path(19, 165, 106, 223)],
+    { pins: path(19, 165), balls: path(59, 101), goal: pt(286, 462) },
+  );
+  add(
+    '完美时机',
+    '弹上移动台，搭车去红旗',
+    '从左侧金钉画短坡，送小狗落到弹簧上。',
+    path(68, 137),
+    [{ ...ledge(225, 355, 468), travel: -219 }, spring(121, 202, 340, 3, -7)],
+    null,
+    [path(25, 235, 105, 298)],
+    { pins: path(25, 235), ride: true, goal: pt(66, 432) },
+  );
+  add(
+    '奇妙大冒险',
+    '两笔，启动电梯，借弹簧飞向红旗',
+    '左上送铁球压绿钮，右下画滑梯接到弹簧。',
+    path(292, 434),
+    [
+      pad(139, 218),
+      { ...lift(243, 350, 470, 180), eject: -5 },
+      spring(90, 140, 481, -3.4, -12),
+      ledge(0, 87, 363),
+    ],
+    null,
+    [path(22, 154, 91, 192), path(239, 317, 215, 355)],
+    { pins: path(22, 154, 239, 317), balls: path(59, 95), goal: pt(45, 327) },
   );
 
   function segmentBlocked(level, a, b) {
@@ -409,13 +472,26 @@ SaveTheDoge.adventure = (() => {
       sim.dogs.push(add(Bodies.circle(x, y, DogeCore.DOG_RADIUS, { ...settings.dog, label: 'dog' })));
     }
     sim.balls = level.balls.map((p) =>
-      add(Bodies.circle(p.x, p.y, 18, { label: 'ball', density: 0.004, restitution: 0.32 })),
+      add(
+        Bodies.circle(p.x, p.y, 18, {
+          label: 'ball',
+          density: level.heavy ? 0.034 : 0.004,
+          restitution: 0.32,
+        }),
+      ),
     );
+    sim.triggered = new Set();
+    sim.stableTicks = 0;
     if (level.weight)
       sim.weight = add(
         Bodies.rectangle(level.weight.x, level.weight.y, 36, 42, { density: 0.0155, friction: 1 }),
       );
     level.platforms.forEach((p, i) => {
+      // Keep the terrain indices stable for collision lookup and rendering.
+      if (p.shutter) {
+        sim.terrain[i].isSensor = true;
+        Composite.remove(sim.engine.world, sim.terrain[i]);
+      }
       if (!p.pivot) return;
       Composite.remove(sim.engine.world, sim.terrain[i]);
       const body = (sim.terrain[i] = add(
@@ -441,6 +517,25 @@ SaveTheDoge.adventure = (() => {
       for (const pair of pairs) {
         const a = pair.bodyA.parent,
           b = pair.bodyB.parent;
+        const i = sim.terrain.indexOf(a);
+        const terrain = i >= 0 ? a : b;
+        const p = level.platforms[i >= 0 ? i : sim.terrain.indexOf(b)];
+        const actor = i >= 0 ? b : a;
+        if (p && actor.label === 'ball') {
+          if (p.switch && actor.position.y < p.y && !sim.triggered.has('switch')) {
+            sim.triggered.add('switch');
+            sim.latched = actor;
+          }
+          if (p.fragile && actor.speed > 3) sim.triggered.add('fragile');
+          if (p.pivot) sim.triggered.add('pivot');
+        }
+        if (p && actor.label === 'dog' && actor.position.y < terrain.position.y - p.h / 2) {
+          if (level.ride && p.travel) {
+            sim.carrier = terrain;
+            sim.boardedAt = terrain.position.x;
+          }
+          if (p.spring && actor.velocity.y > 0) sim.launch = p.spring;
+        }
         if (a.label === 'ball' && b.label === 'dog') sim.fail('ball', b.position);
         if (b.label === 'ball' && a.label === 'dog') sim.fail('ball', a.position);
       }
@@ -452,9 +547,35 @@ SaveTheDoge.adventure = (() => {
     if (sim.result) return sim.result;
     const { level } = sim;
     level.platforms.forEach((p, i) => {
+      const body = sim.terrain[i];
+      if ((p.fragile && sim.triggered.has('fragile')) || (p.gate && sim.triggered.has('switch'))) {
+        if (!body.isSensor) {
+          body.isSensor = true;
+          Matter.Composite.remove(sim.engine.world, body);
+        }
+      }
+      if (sim.triggered.has('switch')) {
+        if (p.shutter && body.isSensor) {
+          body.isSensor = false;
+          Matter.Composite.add(sim.engine.world, body);
+        }
+        if (p.rise && body.position.y <= p.y - p.rise && body.velocity.y)
+          Matter.Body.setVelocity(body, { x: 0, y: 0 });
+        if (p.rise && body.position.y > p.y - p.rise) {
+          const y = Math.max(p.y - p.rise, body.position.y - 2.5);
+          Matter.Body.setPosition(body, { x: p.x, y }, true);
+          if (
+            y === p.y - p.rise &&
+            p.eject &&
+            Math.abs(sim.dog.position.x - p.x) < p.w / 2 &&
+            Math.abs(sim.dog.position.y + DogeCore.DOG_RADIUS - body.bounds.min.y) < 8
+          )
+            Matter.Body.setVelocity(sim.dog, { x: p.eject, y: -2 });
+        }
+      }
       if (p.travel)
         Matter.Body.setPosition(
-          sim.terrain[i],
+          body,
           { x: p.x + (p.travel * (1 - Math.cos(sim.ticks * 0.036))) / 2, y: p.y },
           true,
         );
@@ -477,14 +598,54 @@ SaveTheDoge.adventure = (() => {
     return sim.step(checkOutcome);
   }
 
+  // Apply contact effects after Matter has finished resolving collisions for this step.
+  function applyContacts(sim) {
+    if (sim.latched) {
+      Matter.Body.setStatic(sim.latched, true);
+      sim.latched = null;
+    }
+    if (sim.launch) {
+      Matter.Body.setVelocity(sim.dog, sim.launch);
+      sim.triggered.add('spring');
+      sim.launch = null;
+    }
+    if (sim.carrier) {
+      const platform = sim.carrier;
+      const dog = sim.dog;
+      const riding =
+        Math.abs(dog.position.x - platform.position.x) <
+          (platform.bounds.max.x - platform.bounds.min.x) / 2 &&
+        Math.abs(dog.position.y + DogeCore.DOG_RADIUS - platform.bounds.min.y) < 3;
+      if (!riding) sim.carrier = null;
+      else {
+        // A grippy conveyor carries the dog even when the platform reverses direction.
+        Matter.Body.setVelocity(dog, {
+          x: 0.75 * dog.velocity.x + 0.25 * platform.velocity.x,
+          y: dog.velocity.y,
+        });
+        if (Math.abs(platform.position.x - sim.boardedAt) > 55) sim.triggered.add('ride');
+      }
+    }
+  }
+
   function checkOutcome(sim) {
+    applyContacts(sim);
     const { level, ticks } = sim;
-    const expired = ticks >= DogeCore.TOTAL_STEPS;
+    const expired = ticks >= level.duration;
+    if (level.catch) {
+      const settled = sim.dogs.every((dog) => dog.speed < 0.35);
+      sim.stableTicks = settled ? sim.stableTicks + 1 : 0;
+      if (sim.stableTicks >= settleSteps) sim.result = { state: 'won', ticks };
+      else if (expired) sim.fail('timeout', sim.dog.position);
+    }
     if (expired && level.weight && sim.beam && Math.abs(sim.beam.angle) > 0.065)
       sim.fail('balance', sim.beam.position);
+    const activated = level.requires.every((key) => sim.triggered.has(key));
+    if (expired && !level.goal && !activated) sim.fail('timeout', sim.dog.position);
     if (level.goal && !sim.result) {
       const p = sim.dog.position;
-      if (Math.hypot(p.x - level.goal.x, p.y - level.goal.y) < 39) sim.result = { state: 'won', ticks };
+      if (activated && Math.hypot(p.x - level.goal.x, p.y - level.goal.y) < 39)
+        sim.result = { state: 'won', ticks };
       else if (expired) sim.fail('timeout', p);
     }
   }
@@ -509,11 +670,37 @@ SaveTheDoge.adventure = (() => {
     );
   }
 
+  function replayLevel(level, win) {
+    return win?.legacy ? { ...level, ...level.legacy, catch: false, requires: [] } : level;
+  }
+
+  // Version 1 started with ten grassland levels, and the two middle valley lessons swapped places.
+  const legacyOrder = [10, 11, 13, 12, ...Array.from({ length: 16 }, (_, i) => i + 14)];
+  function migrate(data) {
+    const records = legacyOrder.map((old) => {
+      const record = data.wins?.[old];
+      return record && { ...record, legacy: true };
+    });
+    const wins = restoreWins(records);
+    const firstMissing = wins.findIndex((win) => !win);
+    const previous = legacyOrder.indexOf(data.index);
+    // A completed campaign resumes at the park. Grassland saves start at the first valid gap.
+    const index = previous < 0 || firstMissing === legacyOrder.length ? firstMissing : previous;
+    return { wins, index, preferences: data.preferences };
+  }
+
   function restoreWins(records) {
     return chapters.map((level, i) => {
       const win = records?.[i];
-      if (!validPlan(win?.paths, level) || !Number.isFinite(win.used) || win.used < 1) return null;
+      const legacy = win?.legacy === true && i < legacyOrder.length;
+      if (
+        !validPlan(win?.paths, replayLevel(level, { legacy })) ||
+        !Number.isFinite(win.used) ||
+        win.used < 1
+      )
+        return null;
       return {
+        ...(legacy && { legacy }),
         used: win.used,
         paths: win.paths.map((path) => path.map(({ x, y }) => ({ x, y }))),
       };
@@ -525,8 +712,11 @@ SaveTheDoge.adventure = (() => {
     finishStroke,
     touchesPin,
     restoreWins,
+    migrate,
+    replayLevel,
     worlds,
     bookSize,
+    settleSteps,
     chapters,
     segmentBlocked,
     buildRescue,

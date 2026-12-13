@@ -16,7 +16,7 @@
   const panel = $('section'),
     message = $('output'),
     lobby = $('#lobby');
-  const key = 'dog-rescue:1';
+  const key = 'dog-rescue:2';
   const preferences = { music: true, sfx: true, vibration: false };
   let wins = restoreWins();
   let resume = 0,
@@ -51,20 +51,28 @@
     return Math.min(chapters.length - 1, wins.findLastIndex(Boolean) + 1);
   }
   try {
-    const data = JSON.parse(localStorage.getItem(key));
+    const saved = localStorage.getItem(key);
+    const data =
+      saved === null
+        ? adventure.migrate(JSON.parse(localStorage.getItem('dog-rescue:1')) || {})
+        : JSON.parse(saved);
     if (data) {
       for (const k in preferences)
         if (typeof data.preferences?.[k] === 'boolean') preferences[k] = data.preferences[k];
-      wins = restoreWins(data.wins);
+      wins = saved === null ? data.wins : restoreWins(data.wins);
       if (Number.isInteger(data.index)) resume = index = Math.max(0, Math.min(data.index, unlocked()));
     }
   } catch {}
   function rating(l, ink) {
     return ink <= l.target ? 3 : ink <= l.target * 1.37 ? 2 : 1;
   }
+  function earnedBetter(i, ink) {
+    const earned = rating(chapters[i], ink);
+    return earned > stars(i) || (earned === stars(i) && ink < wins[i].used);
+  }
   function stars(i) {
     if (!wins[i]) return 0;
-    return rating(chapters[i], wins[i].used);
+    return rating(adventure.replayLevel(chapters[i], wins[i]), wins[i].used);
   }
   function count(from = 0, to = chapters.length) {
     return chapters.slice(from, to).reduce((n, l, i) => n + stars(i + from), 0);
@@ -176,12 +184,13 @@
     index = i;
     level = chapters[i];
     lobby.hidden = true;
-    const bg = 'url(' + (i === 0 ? './assets/meadow.webp' : scenery.backgrounds[level.book]) + ')';
+    const bg = 'url(' + scenery.backgrounds[level.book] + ')';
     $('main').style.backgroundImage = document.body.style.backgroundImage = bg;
     $('footer b').textContent = number(index) + ' · ' + level.name;
     reset();
     if (watch) {
       replay = true;
+      level = adventure.replayLevel(level, wins[i]);
       paths = structuredClone(wins[i].paths);
       used = wins[i].used;
       meter();
@@ -195,6 +204,7 @@
     $('i').style.transform = 'scaleX(' + Math.max(0, 1 - used / level.inkLimit) + ')';
   }
   function reset() {
+    level = chapters[index];
     sim?.dispose();
     sim = null;
     points = [];
@@ -292,7 +302,7 @@
     phase = sim.result.state;
     const win = phase === 'won';
     finishTime = time;
-    if (level.book === 1 && sim.result.reason === 'fall') {
+    if (level.book === 0 && sim.result.reason === 'fall') {
       for (let i = 0; i < 5; i++) score.note(65 + 3 * i, 0.18, 0.06, 'sine', 0.04 * i, 7);
     }
     score.end(win);
@@ -309,7 +319,7 @@
     }
     if (win) {
       used = Math.ceil(used);
-      if (!wins[index] || wins[index].used > used) wins[index] = { used, paths };
+      if (!wins[index] || earnedBetter(index, used)) wins[index] = { used, paths };
       const earned = rating(level, used);
       const last = index === chapters.length - 1;
       const title = last ? '全程救援成功！' : (index + 1) % bookSize === 0 ? '新世界解锁！' : '小狗安全啦！';
@@ -333,7 +343,7 @@
     } else {
       const titles = {
         sting: '哎呀，被蜇了！',
-        fall: level.book === 1 ? '扑通，落水啦' : '小狗掉下去啦',
+        fall: level.book === 0 ? '扑通，落水啦' : '小狗掉下去啦',
         timeout: '就差一点！',
         ball: '当心铁球！',
         balance: '木板歪啦',
@@ -364,7 +374,7 @@
     const r = canvas.getBoundingClientRect();
     const p = {
       x: Math.max(6, Math.min(354, ((e.clientX - r.left) * 360) / r.width)),
-      y: Math.max(69, Math.min(level.book === 1 ? 507 : 521, ((e.clientY - r.top) * 640) / r.height)),
+      y: Math.max(69, Math.min(level.book === 0 ? 507 : 521, ((e.clientY - r.top) * 640) / r.height)),
     };
     // Snap near the top surface so finger strokes can end on the ground.
     for (const b of level.platforms) {
@@ -432,7 +442,7 @@
     phase = 'run';
     $('#hint').disabled = true;
     score.note(65, 0.24, 0.12, 'triangle', 0, 12);
-    message.textContent = '6 秒';
+    message.textContent = level.duration / settings.simulation.stepsPerSecond + ' 秒';
     Matter.Events.on(sim.engine, 'collisionStart', ({ pairs }) => {
       if (pairs.some((p) => [p.bodyA.label, p.bodyB.label].includes('ball'))) {
         score.note(49, 0.28, 0.13, 'triangle', 0, -11);
@@ -578,7 +588,6 @@
       paths.forEach((p) => line(p));
       line(points);
       level.spawn.forEach((p, i) => {
-        if (index === 0 && i === 3) return;
         bee(p.x + 5 * Math.sin(time * 2 + i), p.y + 5 * Math.cos(time * 3 + i), i, p.x > 180 ? -1 : 1);
       });
     } else {
@@ -620,7 +629,21 @@
         acc += dt * 1000;
         while (acc >= core.STEP && !sim.result) {
           acc -= core.STEP;
+          const before = sim.triggered.size;
           advanceRescue(sim);
+          if (sim.triggered.size > before) {
+            const trigger = Array.from(sim.triggered).at(-1);
+            const at = level.platforms.find((p) => p[trigger]) ?? sim.dog.position;
+            burst(at.x, at.y, 10);
+            score.note(
+              trigger === 'fragile' ? 44 : 79,
+              0.22,
+              0.09,
+              'triangle',
+              0,
+              trigger === 'spring' ? 12 : -4,
+            );
+          }
           for (const b of sim.bees) {
             const hit = b.plugin.impact;
             if (hit.active && hit.point && time - lastHit > 0.16) {
@@ -633,14 +656,15 @@
         }
         const label =
           (replay ? '回放 · ' : '') +
-          Math.ceil((core.TOTAL_STEPS - sim.ticks) / settings.simulation.stepsPerSecond) +
-          ' 秒';
+          (level.catch && sim.stableTicks > 0
+            ? '站稳啦 · ' + Math.min(100, Math.floor((sim.stableTicks / adventure.settleSteps) * 100)) + '%'
+            : Math.ceil((level.duration - sim.ticks) / settings.simulation.stepsPerSecond) + ' 秒');
         if (message.textContent !== label) message.textContent = label;
         if (sim.result) finish();
         else score.swarmSound(sim);
       }
       if (phase === 'ready' || phase === 'draw' || phase === 'run')
-        score.play(phase, core.TOTAL_STEPS - (sim?.ticks || 0), level.book);
+        score.play(phase, level.duration - (sim?.ticks || 0), level.book);
       render();
     }
     requestAnimationFrame(frame);

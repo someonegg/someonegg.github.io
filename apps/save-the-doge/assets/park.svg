@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 640" width="720" height="1280">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#73c9d9"/><stop offset=".45" stop-color="#feefd0"/><stop offset=".82" stop-color="#ffbf8b"/>
+    </linearGradient>
+    <linearGradient id="hill" x2="0" y2="1">
+      <stop stop-color="#66bcb0"/><stop offset="1" stop-color="#20555e"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fffad6"/><stop offset="1" stop-color="#ffda9a" stop-opacity="0"/>
+    </radialGradient>
+    <g id="cabin">
+      <path d="M0 0v9" stroke="#7e665a" stroke-width="2"/>
+      <rect x="-9" y="8" width="18" height="16" rx="6" fill="#df8568"/>
+      <path d="M-6 12H6v5H-6z" fill="#fff1c5"/>
+    </g>
+    <g id="tent">
+      <path d="M0 0v-25l22 7-20 6" fill="#cf6457" stroke="#ad6d54" stroke-width="2"/>
+      <path d="M-60 60Q-15 32 0 0Q15 32 60 60v55H-60Z" fill="#ffe7ae"/>
+      <path d="M0 0Q-9 37-30 60h-30Q-15 32 0 0Q15 32 60 60H30Q9 37 0 0L10 60h-20Z" fill="#dc7761"/>
+      <path d="M-10 108V60h20v48M-58 108V60h26v48M32 108V60h26v48" fill="#c96258"/>
+    </g>
+    <path id="spoke" d="M-105 0H105" stroke="#a97154" stroke-width="1.5"/>
+    <path id="track" d="M-20 414Q65 590 187 461T400 456" fill="none"/>
+  </defs>
+  <rect width="360" height="640" fill="url(#sky)"/>
+  <circle cx="282" cy="195" r="164" fill="url(#light)"/>
+  <circle cx="282" cy="195" r="42" fill="#fff6ca" opacity=".74"/>
+  <g fill="#fffbed" opacity=".6">
+    <path d="M-20 156Q0 120 21 134C29 88 92 89 97 135Q123 125 142 156Z"/>
+    <path d="M208 253Q222 225 252 232C264 187 313 204 317 219Q343 200 375 253Z"/>
+  </g>
+  <path d="M0 339L55 281Q70 268 82 285L168 369L287 264Q305 247 325 268L360 303V640H0" fill="#98bcb0" opacity=".28"/>
+  <path d="M0 384Q54 310 175 398Q272 446 360 324V640H0" fill="#81b5a0" opacity=".4"/>
+  <g transform="translate(39 396)" opacity=".42">
+    <path d="M-38 122L0 0L38 122" stroke="#8e6c59" stroke-width="7" fill="none"/>
+    <g fill="none" stroke="#c08056"><circle r="105" stroke-width="5"/><circle r="96" stroke-width="2"/></g>
+    <use href="#spoke"/><use href="#spoke" transform="rotate(30)"/><use href="#spoke" transform="rotate(60)"/>
+    <use href="#spoke" transform="rotate(90)"/><use href="#spoke" transform="rotate(120)"/><use href="#spoke" transform="rotate(150)"/>
+    <circle r="14" fill="#e47859"/><circle r="8" fill="#fff0bb"/>
+    <use href="#cabin" y="-105"/><use href="#cabin" x="52" y="-91"/><use href="#cabin" x="91" y="-52"/>
+    <use href="#cabin" x="105"/><use href="#cabin" x="91" y="52"/><use href="#cabin" x="52" y="91"/><use href="#cabin" y="105"/>
+  </g>
+  <g opacity=".58"><use href="#tent" x="313" y="395"/><use href="#tent" transform="translate(240 451) scale(.67)"/></g>
+  <use href="#track" stroke="#91694d" stroke-width="9" opacity=".5"/>
+  <use href="#track" stroke="#fff2b4" stroke-width="3" stroke-dasharray="3 9"/>
+  <path d="M0 488Q28 458 56 496Q82 485 94 517Q179 564 247 512Q276 477 306 502Q326 460 360 481V640H0" fill="url(#hill)"/>
+  <path d="M0 546Q58 509 94 553Q156 584 244 552Q320 515 360 549V640H0" fill="#306467"/>
+  <path d="M-15 536Q180 659 375 536" fill="none" stroke="#274d4d" stroke-width="5"/>
+  <path d="M-15 538Q180 661 375 538" fill="none" stroke="#ffe095" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 20"/>
+</svg>

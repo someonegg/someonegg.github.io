@@ -462,8 +462,9 @@
       }
     }
     refreshRoutes() {
-      const blocks = [...this.terrain, ...this.lines];
-      const routes = this.dogs.map(dog => new Navigation(blocks, dog.position, this.lines, this.terrain));
+      const terrain = this.terrain.filter(body => !body.isSensor);
+      const blocks = [...terrain, ...this.lines];
+      const routes = this.dogs.map(dog => new Navigation(blocks, dog.position, this.lines, terrain));
       this.navigation = routes[0];
       for (const bee of this.bees) {
         const { plugin } = bee;
@@ -576,7 +577,7 @@
         }
       }
       if (!this.result) checkOutcome?.(this);
-      if (!this.result && this.ticks >= TOTAL_STEPS) this.result = { state: 'won', ticks: this.ticks };
+      if (!this.result && this.ticks >= (this.level.duration ?? TOTAL_STEPS)) this.result = { state: 'won', ticks: this.ticks };
       return this.result;
     }
     dispose() { Events.off(this.engine); Composite.clear(this.engine.world, false); Engine.clear(this.engine); }
