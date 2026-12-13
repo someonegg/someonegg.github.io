@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="从“什么是有效推理”出发，梳理经典逻辑原则、反例检查、日常论证误区，以及现代逻辑与辩证法、科学检验的边界。"
+    />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64" />
+    <link rel="icon" href="/assets/icons/ally.svg" type="image/svg+xml" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#263d36" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Ally" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="stylesheet" href="/immutable/apps/notes/reader.8e86901a0f40a53b59a827ce11945da3d5896ab0fa6e76b14aa13b695d6f5d1c.css" />
+    <link rel="stylesheet" href="/immutable/apps/formal-logic/style.e88fcee85695e847081f804d152843e0dde952b695aa4f6158c6991586cee06d.css" />
+    <title>形式逻辑笔记 · 把推理的每一步说清楚</title>
+  </head>
+  <body id="top">
+    <a class="skip" href="#reasoning">跳到正文</a>
+    <header>
+      <a href="../index.html">←　返回索引</a>
+      <span
+        ><svg
+          width="21"
+          height="20"
+          viewBox="0 0 24 22"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          aria-hidden="true"
+        >
+          <path d="M12 5Q7 2 1 3V18Q8 17 12 20Q16 17 23 18V3Q17 2 12 5V20" /></svg
+        >交互笔记</span
+      >
+      <a href="../world-models/index.html">世界模型　→</a>
+    </header>
+    <main>
+      <div class="title">
+        <h1>形式逻辑 <em lang="en">Formal Logic</em></h1>
+        <p>假如前提全都成立，结论还有可能是错的吗？</p>
+      </div>
+      <div class="experiment">
+        <svg
+          class="scene"
+          preserveAspectRatio="xMidYMid slice"
+          viewBox="0 0 720 390"
+          role="img"
+          aria-label="小屋前的路面会随降雨和洒水变湿"
+        >
+          <image href="../notes/valley.svg" width="720" height="390" />
+          <defs>
+            <pattern id="rain" width="48" height="62" patternUnits="userSpaceOnUse">
+              <path d="M8 0L2 16M31 32l-6 17" stroke="#f4ffff" stroke-width="2.4" />
+            </pattern>
+          </defs>
+          <path d="M0 292L720 283V340L0 326Z" fill="#d5ba87" />
+          <path d="M258 279L357 260 527 278 399 288Z" fill="#627c58" />
+          <path d="M161 211L221 156 289 205V279H161Z" fill="#fff1ce" />
+          <path d="M281 204H427V279H281Z" fill="#e3bd8e" />
+          <path d="M360 184V125H379V184Z" fill="#934734" />
+          <path d="M354 128V118H384V128" fill="#344c47" />
+          <path d="M141 216L217 139H369L446 216H276L217 159 158 216Z" fill="#a83f22" />
+          <path d="M217 139H369L446 209H286Z" fill="#da6432" />
+          <path stroke="#954327" stroke-width="2" d="M239 154H382M256 171H401M271 188H421" />
+          <path fill="#2d514b" d="M191 277V222H231V277ZM302 228h39v32h-39zM369 228h39v32h-39z" />
+          <circle cx="220" cy="195" r="12" fill="#34584e" />
+          <path stroke="#ffc671" stroke-width="3" d="M321 228v32m67-32v32m-86-16h39m28 0h39M222 248v5" />
+          <path d="M181 279h61l9 10h-78Z" fill="#90856a" />
+          <path d="M555 285v-43m-12 0h24" stroke="#264c45" stroke-width="8" />
+          <g id="water">
+            <path
+              fill="#74a6ac"
+              d="M52 307Q107 291 222 300T420 296Q522 286 680 307Q709 319 550 322T150 318Z"
+            />
+            <path stroke="#e4f8f5" stroke-width="3" d="M140 308h65m120 6h98m90-10h53m-13 11h63M250 306h34" />
+          </g>
+          <g id="spray" style="display: none" stroke="#f2ffff" stroke-width="4" fill="none" stroke-dasharray="6 6">
+            <path
+              d="M555 242Q445 106 376 310M555 242Q475 167 449 307M555 242Q653 121 674 308M555 242Q612 191 619 314"
+            />
+          </g>
+          <g id="storm">
+            <rect width="720" height="390" fill="#20405c" opacity=".29" />
+            <rect width="720" height="390" fill="url(#rain)" />
+          </g>
+          <g font-size="20" fill="white" text-anchor="middle">
+            <rect x="274" y="336" width="172" height="38" rx="19" fill="#20473f" />
+            <text id="weather" x="360" y="362">下雨 · 地面湿</text>
+          </g>
+        </svg>
+        <div class="controls">
+          <div class="kicker">动手试试　/　构造反例</div>
+          <h2>地面湿了，一定下雨了吗？</h2>
+          <p>假设下雨就会打湿地面。试着让路面保持湿润，同时让天空放晴。</p>
+          <div class="choices" role="group" aria-label="场景条件">
+            <button role="switch" aria-checked="true" id="rain-toggle">下雨</button
+            ><button role="switch" aria-checked="false" id="spray-toggle">洒水</button>
+          </div>
+          <div class="feedback" aria-live="polite">
+            <strong id="verdict"></strong><span id="reason"></span>
+          </div>
+        </div>
+      </div>
+      <nav aria-label="章节导航">
+        <a href="#reasoning"><small>01</small>有效与健全</a><a href="#laboratory"><small>02</small>真值表</a
+        ><a href="#principles"><small>03</small>经典原则</a><a href="#fallacies"><small>04</small>常见谬误</a
+        ><a href="#modern"><small>05</small>逻辑系统</a><a href="#dialectics"><small>06</small>方法与边界</a
+        ><a href="#reading"><small>07</small>延伸阅读</a>
+      </nav>
+      <p class="fine assumption">
+        每次切换都表示一个独立场景。这里假设地面起初是干的，下雨或洒水都能让它变湿。<a href="#laboratory"
+          >查看对应的真值表行 ↓</a
+        >
+      </p>
+      <section id="reasoning">
+        <div class="section-no">01 / 从论证开始</div>
+        <h2>结论碰巧为真，推理也可能无效</h2>
+        <p>
+          假如外面正在下雨，你从湿地面猜出“下雨了”，这次就猜对了。但只要洒水也能打湿地面，同样的猜法就可能出错。把两个推理并排写下来，看看哪一步改变了方向。
+        </p>
+        <div class="concept-grid">
+          <article>
+            <span class="mini-label">顺推　P → Q，P</span>
+            <h3>下雨了，所以地面湿了</h3>
+            <p>接受“如果下雨，地面就湿”这个前提，再知道确实下雨，地面就必然是湿的。</p>
+          </article>
+          <article>
+            <span class="mini-label">反推　P → Q，Q</span>
+            <h3>地面湿了，所以下雨了</h3>
+            <p>
+              要让这个推理成立，还得假设“只有下雨才能打湿地面”。晴天洒水就是反例，两个前提都真，结论却假。
+            </p>
+          </article>
+        </div>
+        <h3 class="subheading">判断一段论证，分两步走</h3>
+        <p>
+          <strong>第一步，检查有效性。</strong
+          >假定前提全真，能否让结论为假？一个反例就足以推翻有效性。要证明有效，必须排除所有反例。
+        </p>
+        <p>
+          <strong>第二步，核实前提。</strong
+          >推理有效且前提确实都为真，论证才是健全的。例如“所有鱼都会飞，金鱼是鱼，所以金鱼会飞”，推理有效，但第一条前提为假，论证不健全。
+        </p>
+      </section>
+      <section id="laboratory">
+        <div class="section-no">02 / 交互图解</div>
+        <h2>四种情况，哪一行能推翻结论？</h2>
+        <p>
+          用 P 表示下雨，Q 表示地面湿，¬ 表示否定。固定第一条前提 P →
+          Q，切换第二条前提。先排除前提没有全真的行，再看剩下的行里有没有假结论。
+        </p>
+        <div class="lab">
+          <div class="tabs" role="tablist" aria-label="选择推理形式">
+            <button
+              id="rule-mp"
+              role="tab"
+              aria-selected="false"
+              tabindex="-1"
+              aria-controls="rule-panel"
+              data-rule="mp"
+            >
+              肯定前件
+            </button>
+            <button id="rule-ac" role="tab" aria-selected="true" aria-controls="rule-panel" data-rule="ac">
+              肯定后件
+            </button>
+            <button
+              id="rule-mt"
+              role="tab"
+              aria-selected="false"
+              aria-controls="rule-panel"
+              tabindex="-1"
+              data-rule="mt"
+            >
+              否定后件</button
+            ><button
+              id="rule-da"
+              role="tab"
+              aria-selected="false"
+              aria-controls="rule-panel"
+              tabindex="-1"
+              data-rule="da"
+            >
+              否定前件
+            </button>
+          </div>
+          <div id="rule-panel" role="tabpanel" aria-labelledby="rule-ac" tabindex="0">
+            <div class="lab-heading">
+              <div>
+                <span class="mini-label">推理形式</span>
+                <h3 id="rule-name">肯定后件</h3>
+              </div>
+              <span id="validity" class="status invalid">无效</span>
+            </div>
+            <div class="proof">
+              <span>P → Q</span><span id="premise-two">Q</span
+              ><span class="therefore">∴ <span id="proof-conclusion">P</span></span>
+            </div>
+            <p id="rule-example" class="rule-example">如果下雨，地面就湿；地面湿了；所以一定下雨了。</p>
+            <div class="table-scroll">
+              <table class="truth-table">
+                <caption>
+                  列出四种真假组合，看看有没有“前提全真、结论为假”的反例
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">P 下雨</th>
+                    <th scope="col">Q 地面湿</th>
+                    <th scope="col">前提 1<br />P → Q</th>
+                    <th scope="col" id="premise-heading">前提 2<br />Q</th>
+                    <th scope="col" id="conclusion-heading">结论<br />P</th>
+                    <th scope="col">检查</th>
+                  </tr>
+                </thead>
+                <tbody id="truth-body"></tbody>
+              </table>
+            </div>
+            <p class="fine" id="scene-row"></p>
+            <div class="table-key">
+              <span><i class="key possible"></i>前提全真</span
+              ><span><i class="key counter"></i>反例（前提全真，结论为假）</span>
+            </div>
+            <p id="counter-explanation" class="lab-explanation" aria-live="polite"></p>
+          </div>
+        </div>
+        <p class="fine">
+          为什么没下雨时第一条前提也为真？经典命题逻辑中的实质蕴涵只排除一种情况，即下了雨，地面却干着。没下雨时，无论地面干湿，都没有违反这条约定。日常语言中“如果”暗含的因果关系需要另外论证。
+        </p>
+        <noscript
+          ><div class="note">
+            交互图解需要启用
+            JavaScript。肯定前件和否定后件都是有效推理；肯定后件和否定前件都无效，因为它们都挡不住同一个反例：没下雨，但地面因为别的原因湿了。
+          </div></noscript
+        >
+      </section>
+      <section id="principles">
+        <div class="section-no">03 / 经典原则</div>
+        <h2>先把概念说稳，推理才经得起检查</h2>
+        <p>
+          谈起形式逻辑，最常被提起的往往是同一律、矛盾律和排中律。与其把它们背成几句口号，不如看清它们各自在守什么边界，以及在具体的逻辑系统里怎么起作用。
+        </p>
+        <div class="law-list">
+          <article>
+            <div class="law-symbol" aria-label="A 等于 A">A = A</div>
+            <div>
+              <h3>同一律 <span>对象自身同一，讨论时词义保持一致</span></h3>
+              <p>
+                一个对象就是它自己。放到日常论证里，更常见的要求是别在中途偷换词义——这两层意思有联系，但一个是对象同一，一个是避免歧义，值得分清。
+              </p>
+              <p class="example">
+                如果前提里的“湿”指路面有水，结论里的“湿”却指空气湿度高，就不能再用同一个 Q 表示两者。
+              </p>
+            </div>
+          </article>
+          <article>
+            <div class="law-symbol" aria-label="并非 P 与非 P 同时成立">¬(P ∧ ¬P)</div>
+            <div>
+              <h3>矛盾律 <span>非矛盾原则</span></h3>
+              <p>
+                在经典逻辑里，同一个命题和它的否定不能同时成立。前提是说的是同一件事——对象、时间、条件和词义都得对齐，才谈得上自相矛盾。
+              </p>
+              <p class="example">“上午门开着，晚上门关了”是在说状态的变化，并不是逻辑矛盾。</p>
+            </div>
+          </article>
+          <article>
+            <div class="law-symbol" aria-label="P 或非 P">P ∨ ¬P</div>
+            <div>
+              <h3>排中律 <span>非此即彼的边界</span></h3>
+              <p>
+                在经典逻辑里，一个命题和它的否定，总有一个成立。但这并不意味着我们已经知道是哪一个，更不是说随便挑出两个选项，就涵盖了全部可能。
+              </p>
+              <p class="example">
+                “支持这个方案”和“不支持这个方案”才是互为否定；“支持方案”和“不关心问题”之间，还夹着不少其他态度。
+              </p>
+            </div>
+          </article>
+        </div>
+        <aside class="note">
+          <h3>充足理由律：讲道理的要求，还是关于世界的哲学主张？</h3>
+          <p>
+            莱布尼兹等人认为，凡是存在或发生的事，背后都有它之所以如此的充足理由。这其实是一条很有争议的哲学原则，并不是现代逻辑系统普遍采用的推理规则。要求别人说话拿出根据，和相信“世上每件事都有终极解释”，是两码事。
+          </p>
+          <p class="fine">
+            物理世界里的随机现象，也不能简单拿来一举推翻所有版本的充足理由律——得先说清这里的“理由”指的是决定论原因、概率规律，还是其他形式的解释。<a
+              href="https://plato.stanford.edu/entries/sufficient-reason/"
+              target="_blank"
+              rel="noopener"
+              >延伸阅读 ↗</a
+            >
+          </p>
+        </aside>
+      </section>
+      <section id="fallacies">
+        <div class="section-no">04 / 日常讨论</div>
+        <h2>先找出推理里的缺口，再给谬误起名字</h2>
+        <p>
+          日常争论里的逻辑毛病五花八门，往往牵扯词义、证据、因果或跑题，很难一一硬塞进某条基础定律里。比起急着贴上“某某谬误”的标签，更有用的是直接指出：哪一步缺了前提，或者证据根本撑不起结论。
+        </p>
+        <div class="fallacy-list">
+          <details>
+            <summary><span>01</span>“这款产品很轻，所以它的影响一定微不足道。”</summary>
+            <div class="detail-body">
+              <strong>偷换概念 · 词义悄悄变了</strong>
+              <p>前面的“轻”说的是重量，后面的“微不足道”说的是分量和影响。概念中途换了意思，推理就断了。</p>
+            </div>
+          </details>
+          <details>
+            <summary><span>02</span>“你不支持这个方案，就是不关心团队。”</summary>
+            <div class="detail-body">
+              <strong>虚假两难 · 硬把选项压缩成两个</strong>
+              <p>
+                反对眼前的方案，完全可能是因为想改得更好，或者有别的备选。问题不在排中律，而在说话的人把两个并不穷尽的选项说成了全部可能。
+              </p>
+            </div>
+          </details>
+          <details>
+            <summary><span>03</span>“没人能证明这个传言是假的，所以它一定是真的。”</summary>
+            <div class="detail-body">
+              <strong>诉诸无知 · 把“没证明”当成“已证明”</strong>
+              <p>
+                拿不出反证，不代表正面说法就成立。当然，如果是经过可靠排查、本该查出迹象却一无所获，“没查到”本身也可以作为证据，这要结合具体场景判断。
+              </p>
+            </div>
+          </details>
+          <details>
+            <summary><span>04</span>“换了桌面壁纸之后成绩提上去了，看来壁纸真管用。”</summary>
+            <div class="detail-body">
+              <strong>事后归因 · 先后发生不等于因果</strong>
+              <p>
+                成绩变化还可能来自复习更扎实、试卷变简单，或者正常波动。要确认因果，得把这些替代解释和干扰因素逐一排开。
+              </p>
+            </div>
+          </details>
+          <details>
+            <summary>
+              <span>05</span>“这个消息源很可靠，因为它说的一向都是真的；而它说的是真的，因为它一向可靠。”
+            </summary>
+            <div class="detail-body">
+              <strong>循环论证 · 拿结论来证明结论</strong>
+              <p>
+                兜了一圈，前提里其实藏着结论本身，并没有给出独立的依据。哪怕在形式上挑不出毛病，它也说服不了原本就不信结论的人。
+              </p>
+            </div>
+          </details>
+          <details>
+            <summary><span>06</span>“你建议少开点会，就是反对团队沟通。”</summary>
+            <div class="detail-body">
+              <strong>稻草人与滑坡 · 歪曲靶子，或跳过中间步骤</strong>
+              <p>
+                这是先帮对方立一个更容易挨打的靶子，再猛烈攻击。另一类常见手法是滑坡：从一个温和的改动一路推到极端后果，却省掉了中间每一步为什么必然发生。不过，如果每一步风险都有扎实证据支撑，连锁推演本身并不是谬误。
+              </p>
+            </div>
+          </details>
+        </div>
+      </section>
+      <section id="modern">
+        <div class="section-no">05 / 从原则到系统</div>
+        <h2>换一套逻辑，哪些规则跟着变？</h2>
+        <div class="system-flow" aria-label="一个形式系统的构成">
+          <div>
+            <span>01 / 语言</span><strong>什么算合乎规矩的公式</strong>
+            <p>符号与构造规则</p>
+          </div>
+          <b aria-hidden="true">→</b>
+          <div>
+            <span>02 / 证明</span><strong>哪些推导步骤被允许</strong>
+            <p>公理与推导规则</p>
+          </div>
+          <b aria-hidden="true">→</b>
+          <div>
+            <span>03 / 语义</span><strong>在什么情况下算作真</strong>
+            <p>解释、模型与真值条件</p>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <caption>
+              换一套逻辑系统，改了哪些约定？
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">系统</th>
+                <th scope="col">关注的问题</th>
+                <th scope="col">需要注意</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">经典逻辑</th>
+                <td>标准的真假赋值与演绎推导</td>
+                <td>本页前面的真值表用的就是这套框架</td>
+              </tr>
+              <tr>
+                <th scope="row">直觉主义逻辑</th>
+                <td>命题怎么被构造、被证明</td>
+                <td>不把排中律当成普遍原则，但也不是说排中律处处都错</td>
+              </tr>
+              <tr>
+                <th scope="row">模态逻辑</th>
+                <td>“必然”与“可能”，也可延伸到知识或时间</td>
+                <td>具体怎么解释，取决于选定的模型与公理</td>
+              </tr>
+              <tr>
+                <th scope="row">次协调逻辑</th>
+                <td>系统里出现矛盾时，如何防止推导失控</td>
+                <td>目标是拦住“从矛盾推出一切”，不是鼓吹自相矛盾</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="fine">
+          关于直觉主义逻辑的构造性理解，可参考
+          <a href="https://plato.stanford.edu/entries/logic-intuitionistic/" target="_blank" rel="noopener"
+            >Intuitionistic Logic ↗</a
+          >。
+        </p>
+        <aside class="note">
+          <h3>哥德尔不完备定理限制了什么？</h3>
+          <p>
+            只要一个形式理论自身不矛盾、公理能按规则机械列出，而且表达能力足够涵盖基本算术，里头就一定存在既证不出来、也推翻不了的命题。它划出的是特定形式理论的能力边界，绝不是在说“逻辑失效了”或者“什么观点都没法判断”。
+          </p>
+          <p class="fine">
+            一阶逻辑本身的完备性，和算术理论的不完备性，说的是两个层面的事。<a
+              href="https://plato.stanford.edu/entries/goedel-incompleteness/"
+              target="_blank"
+              rel="noopener"
+              >查看定理与适用条件 ↗</a
+            >
+          </p>
+        </aside>
+      </section>
+      <section id="dialectics">
+        <div class="section-no">06 / 方法与争议</div>
+        <h2>逻辑矛盾、概念变化与科学检验</h2>
+        <p>
+          黑格尔的辩证法关心的是：概念如何在自身局限与内在张力中一步步向前推进。把它压缩成“正题—反题—合题”的三段公式，其实会漏掉它的核心做法；至于辩证法里的“矛盾”和形式逻辑里的矛盾是不是一回事，哲学界也一直存在不同解读。
+        </p>
+        <div class="concept-grid">
+          <article>
+            <span class="mini-label">形式逻辑关心</span>
+            <h3>结论能不能从前提推出</h3>
+            <p>
+              先把语言、规则和前提定清楚。形式逻辑也不是只能看静止的世界——引入时间参数或时态逻辑，一样可以刻画变化。
+            </p>
+          </article>
+          <article>
+            <span class="mini-label">辩证法关心</span>
+            <h3>概念如何暴露局限并推进</h3>
+            <p>
+              “扬弃”同时带着否定与保留的意思。它是一条分析概念演变的哲学路径，但每一次推进照样得讲清理由，不能只靠口号带过。
+            </p>
+          </article>
+        </div>
+        <p class="fine">
+          这里只做入门对照，并非对两种传统的完整概括。<a
+            href="https://plato.stanford.edu/entries/hegel-dialectics/"
+            target="_blank"
+            rel="noopener"
+            >Hegel’s Dialectics ↗</a
+          >
+        </p>
+        <h3 class="subheading">波普尔的追问：什么证据能让你改口？</h3>
+        <p>
+          波普尔看重可证伪性与批判检验，最警惕那种“无论发生什么都能圆回来”的理论。对经验科学来说，一个有信息量的判断，得说清楚它排除了哪些可能观察到的事实。当然，数学证明、哲学论证和经验科学的检验方式各不相同，不能混为一谈。
+        </p>
+        <p>
+          波普尔对历史主义和黑格尔的批评影响深远，但他对黑格尔的解读和历史归因本身也颇多争议，读的时候不妨两边对照着看。<a
+            class="source-link"
+            href="https://plato.stanford.edu/entries/popper/"
+            target="_blank"
+            rel="noopener"
+            >观点与批评 ↗</a
+          >
+        </p>
+        <div class="checklist">
+          <span class="mini-label">把讨论拉回可检查的层面</span>
+          <ol>
+            <li><strong>定义</strong><span>关键词在前后有没有悄悄换了意思？</span></li>
+            <li><strong>条件</strong><span>谈论的对象、时间和适用范围一致吗？</span></li>
+            <li><strong>依据</strong><span>前提和结论之间，靠哪条证据或推导连起来？</span></li>
+            <li><strong>修正</strong><span>如果出现什么反例，我们会愿意修正自己的判断？</span></li>
+          </ol>
+        </div>
+      </section>
+      <section id="reading">
+        <div class="section-no">07 / 延伸阅读</div>
+        <h2>带着问题往下读</h2>
+        <p>
+          这篇笔记只是一份入门导览。如果你想把某个逻辑系统或哲学争论看透，下面这些条目有更完整的定义、论证与文献线索。
+        </p>
+        <ol class="sources">
+          <li>
+            <a href="https://openlogicproject.org/" target="_blank" rel="noopener"
+              >Open Logic Project <span>逻辑教材 ↗</span></a
+            >
+            <p>系统学习形式语言、语义、证明与模型论。</p>
+          </li>
+          <li>
+            <a href="https://plato.stanford.edu/entries/sufficient-reason/" target="_blank" rel="noopener"
+              >Principle of Sufficient Reason <span>Stanford Encyclopedia of Philosophy ↗</span></a
+            >
+            <p>梳理充足理由律的不同版本、动机与争论。</p>
+          </li>
+          <li>
+            <a href="https://plato.stanford.edu/entries/logic-intuitionistic/" target="_blank" rel="noopener"
+              >Intuitionistic Logic <span>Stanford Encyclopedia of Philosophy ↗</span></a
+            >
+            <p>深入理解构造性证明与排中律的关系。</p>
+          </li>
+          <li>
+            <a href="https://plato.stanford.edu/entries/goedel-incompleteness/" target="_blank" rel="noopener"
+              >Gödel’s Incompleteness Theorems <span>Stanford Encyclopedia of Philosophy ↗</span></a
+            >
+            <p>核对不完备定理的严格表述与适用条件。</p>
+          </li>
+          <li>
+            <a href="https://plato.stanford.edu/entries/hegel-dialectics/" target="_blank" rel="noopener"
+              >Hegel’s Dialectics <span>Stanford Encyclopedia of Philosophy ↗</span></a
+            >
+            <p>了解黑格尔辩证法的具体方法，以及学界的不同解读。</p>
+          </li>
+          <li>
+            <a href="https://plato.stanford.edu/entries/popper/" target="_blank" rel="noopener"
+              >Karl Popper <span>Stanford Encyclopedia of Philosophy ↗</span></a
+            >
+            <p>进一步阅读可证伪性、知识增长与对历史主义的批评。</p>
+          </li>
+        </ol>
+        <div class="closing">
+          <span>带走一个问题</span>
+          <p>有没有一种情况，前提全都成立，<br />结论却依然站不住？</p>
+        </div>
+      </section>
+      <footer><span>初稿：2026.05.15 · 修订：2026.12.12</span><a href="#top">回到顶部 ↑</a></footer>
+    </main>
+    <script src="/immutable/apps/notes/reader.5824ccdefdaab2153326211c90c2eb8787d8be89cf1de453bb7c825288dc9b42.js"></script>
+    <script src="/immutable/apps/formal-logic/script.ffe5424ce2e37f2afaadcdc2a3a9f0615c0cd7d4bc45094e00f24f1f07d6e472.js"></script>
+  </body>
+</html>

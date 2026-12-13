@@ -1,0 +1,145 @@
+[role='switch'] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+[role='switch']:after {
+  content: '';
+  width: 30px;
+  height: 18px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 9px, #fff 6px, transparent 7px) #97a39d;
+}
+[aria-checked='true']:after {
+  background: radial-gradient(circle at 21px, var(--green) 6px, transparent 7px) white;
+}
+.status {
+  color: var(--green);
+  font-weight: 600;
+}
+.invalid {
+  color: var(--rust);
+}
+.proof {
+  display: flex;
+  gap: 24px;
+  font:
+    24px Georgia,
+    serif;
+  align-items: center;
+}
+.therefore {
+  border-left: 1px solid var(--line);
+  padding-left: 24px;
+}
+.rule-example {
+  margin: 12px 0 20px;
+}
+.truth-table {
+  text-align: center;
+}
+.truth-table caption,
+.table-key {
+  font-size: 14px;
+}
+.premises-true,
+.possible {
+  background: #e3f1e4;
+}
+.counterexample,
+.counter {
+  background: #fae4d3;
+  color: #883b1b;
+  font-weight: 600;
+}
+.current {
+  outline: 2px solid #3176a4;
+  outline-offset: -2px;
+}
+.table-key {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.key {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: 5px;
+}
+#scene-row {
+  margin: 12px 0;
+  color: #2b6488;
+}
+.law-list article {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  align-items: baseline;
+  padding: 24px 0;
+  border-top: 1px solid var(--line);
+}
+.law-symbol {
+  font:
+    24px Georgia,
+    serif;
+  color: var(--green);
+}
+.law-list h3 span,
+.example,
+summary span {
+  font-size: 14px;
+  color: var(--green);
+  font-weight: 450;
+}
+.example {
+  margin-top: 8px;
+}
+.system-flow {
+  grid-template-columns: 1fr auto 1fr auto 1fr;
+  align-items: center;
+}
+.system-flow strong {
+  display: block;
+}
+.checklist ol {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+}
+.checklist li {
+  display: flex;
+  gap: 20px;
+  padding: 6px 0;
+}
+.checklist strong {
+  white-space: nowrap;
+}
+@media (max-width: 680px) {
+  .law-list article,
+  .system-flow {
+    grid-template-columns: 1fr;
+  }
+  .system-flow b {
+    display: none;
+  }
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .truth-table {
+    font-size: 12px;
+  }
+  .truth-table :is(th, td) {
+    padding: 10px 2px;
+  }
+  .truth-table th {
+    max-width: 4em;
+  }
+  .lab-heading {
+    gap: 6px;
+  }
+  .status {
+    font-size: 14px;
+  }
+}
