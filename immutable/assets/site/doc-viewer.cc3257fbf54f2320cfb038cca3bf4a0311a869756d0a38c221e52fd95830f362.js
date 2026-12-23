@@ -238,7 +238,7 @@
         viewerEl.querySelector(".markdown .mermaid");
       if (!hasMermaid) return;
 
-      loadMermaid()
+      return loadMermaid()
         .then((mermaid) => {
           if (!mermaid || typeof mermaid.run !== "function") return;
 
@@ -269,7 +269,7 @@
           }
 
           wrapWideNodes(".markdown .mermaid", "diagram-scroll");
-          mermaid.run({ nodes: diagrams }).then(enhanceWideContent).catch((err) => {
+          return mermaid.run({ nodes: diagrams }).then(enhanceWideContent).catch((err) => {
             diagrams.forEach((diagram) => {
               diagram.classList.add("mermaid-error");
               diagram.setAttribute("title", String((err && err.message) || err));
@@ -372,8 +372,9 @@
         });
       }
       enhanceCodeBlocks(viewerEl);
-      renderMermaidDiagrams();
+      const diagramsReady = renderMermaidDiagrams();
       enhanceWideContent();
+      return diagramsReady;
     };
   }
 
@@ -541,11 +542,11 @@
   async function initDocViewer(options) {
     const sidebarEl = options && options.sidebarEl;
     const viewerEl = options && options.viewerEl;
-    const backTopBtnEl = options && options.backTopBtnEl;
     const indexUrl = (options && options.indexUrl) || "./index.md";
 
     if (!sidebarEl || !viewerEl) return;
 
+    const docNav = window.initDocNav(viewerEl);
     const docMap = new Map();
     const renderMarkdown = createRenderer(viewerEl, options || {});
 
@@ -559,10 +560,10 @@
       if (!options.enableHistorySync || mode === "skip") return;
       const url = new URL(window.location.href);
       const currentFile = url.searchParams.get("file");
-      if (mode === "push" && currentFile === file) return;
+      if (mode === "push") url.hash = "";
       url.searchParams.set("file", file);
       const nextUrl = url.pathname + "?" + url.searchParams.toString() + url.hash;
-      if (mode === "push") {
+      if (mode === "push" && currentFile !== file) {
         history.pushState({ file: file }, "", nextUrl);
       } else {
         history.replaceState({ file: file }, "", nextUrl);
@@ -604,24 +605,11 @@
       syncFileToUrl(file, settings.historyMode || "replace");
     }
 
-    function updateBackTopVisible() {
-      if (!backTopBtnEl) return;
-      backTopBtnEl.classList.toggle("is-visible", window.scrollY > 260);
-    }
-
-    function scrollToTop() {
-      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollTo({
-        top: 0,
-        behavior: reduceMotion ? "auto" : "smooth",
-      });
-    }
-
     let activeLoadSeq = 0;
 
-    async function loadDocument(file, opts) {
-      const settings = opts || {};
+    async function loadDocument(file, { ensureViewerStart }) {
       const loadSeq = ++activeLoadSeq;
+      docNav.reset();
       setViewerVisible(true);
       viewerEl.classList.add("loading");
 
@@ -633,17 +621,16 @@
         const md = await resp.text();
         if (loadSeq !== activeLoadSeq) return;
 
-        renderMarkdown(md);
-        if (settings.markActive !== false) {
-          markActive(file);
-        }
-        if (settings.ensureViewerStart) {
+        const diagramsReady = renderMarkdown(md);
+        const restoredAnchor = docNav.refresh(diagramsReady);
+        if (!restoredAnchor && ensureViewerStart) {
           ensureViewerStartVisible(viewerEl);
         }
       } catch (err) {
         if (loadSeq !== activeLoadSeq) return;
         const msg = escapeHtml(String((err && err.message) || err));
         viewerEl.innerHTML = '<p class="hint">加载失败：' + msg + "</p>";
+        docNav.reset();
         if (options.showRawLinkOnLoadError) {
           viewerEl.innerHTML += '<p><a href="./' + encodeURIComponent(file) + '" target="_blank">直接打开原始 Markdown</a></p>';
         }
@@ -698,13 +685,8 @@
           return;
         }
         markActive(file, { historyMode: "push", scrollSidebar: "smooth" });
-        loadDocument(file, { markActive: false, ensureViewerStart: true });
+        loadDocument(file, { ensureViewerStart: true });
       });
-    }
-
-    if (backTopBtnEl) {
-      window.addEventListener("scroll", updateBackTopVisible, { passive: true });
-      backTopBtnEl.addEventListener("click", scrollToTop);
     }
 
     try {
@@ -719,7 +701,7 @@
       const initialActiveGroup = initial && docMap.has(initial) ? docMap.get(initial).group : "";
       renderSidebar(sidebarEl, groups, (file) => {
         markActive(file, { historyMode: "push" });
-        loadDocument(file, { markActive: false, ensureViewerStart: true });
+        loadDocument(file, { ensureViewerStart: true });
       }, options.sidebarTitle || "文档索引", {
         defaultExpandMode: options.defaultExpandMode || "active",
         initialActiveGroup,
@@ -744,12 +726,12 @@
           const targetFile = (queryFile && docMap.has(queryFile)) ? queryFile : initial;
           if (!targetFile) return;
           markActive(targetFile, { historyMode: "skip", scrollSidebar: "smooth" });
-          loadDocument(targetFile, { markActive: false, ensureViewerStart: true });
+          loadDocument(targetFile, { ensureViewerStart: true });
         });
       }
 
       markActive(initial, { scrollSidebar: "instant" });
-      await loadDocument(initial, { markActive: false, ensureViewerStart: false });
+      await loadDocument(initial, { ensureViewerStart: false });
     } catch (err) {
       setViewerVisible(true);
       const msg = escapeHtml(String((err && err.message) || err));
@@ -757,8 +739,6 @@
       if (options.showRawLinkOnIndexError) {
         viewerEl.innerHTML += '<p><a href="./index.md" target="_blank">直接打开 index.md</a></p>';
       }
-    } finally {
-      updateBackTopVisible();
     }
   }
 

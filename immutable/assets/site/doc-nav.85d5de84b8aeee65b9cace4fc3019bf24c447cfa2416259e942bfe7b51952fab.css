@@ -1,0 +1,110 @@
+body {
+  --pill-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(var(--pill-bottom) + 48px);
+}
+
+#viewer :is(h2, h3) {
+  scroll-margin-top: 16px;
+}
+
+.doc-pill:not([hidden]) {
+  position: fixed;
+  bottom: var(--pill-bottom);
+  z-index: 20;
+  display: flex;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-color: color-mix(in srgb, var(--border) 85%, transparent);
+  box-shadow: 0 2px 8px rgba(24, 38, 45, 0.08);
+}
+
+.doc-pill button:not([hidden]) {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #626e62;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.doc-pill .down svg { transform: rotate(180deg); }
+
+.doc-pill button:is(:active, :focus-visible),
+.doc-pill button[aria-expanded="true"] {
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.doc-outline-backdrop { display: none; }
+
+#doc-outline {
+  position: fixed;
+  z-index: 50;
+  inset: auto var(--outline-right) calc(var(--pill-bottom) + 42px) auto;
+  margin: 0;
+  width: min(390px, 100vw - 24px);
+  max-height: min(62vh, 288px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.35rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px #18262d24, 0 2px 6px #18262d14;
+}
+
+#doc-outline a {
+  display: block;
+  padding: 0.42rem 0.55rem;
+  border-radius: 6px;
+  color: var(--text);
+  font: 14px/1.5 var(--sans);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#doc-outline .h3 { padding-left: 1.75rem; }
+@media (hover: hover) and (pointer: fine) {
+  .doc-pill button:not([hidden]):hover { color: var(--accent); background: var(--surface); }
+  #doc-outline a:hover { background: var(--bg-soft); }
+}
+
+#doc-outline a[aria-current] {
+  background: var(--active);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+@media (width < 768px) {
+  .doc-pill button:not([hidden]) { width: 32px; height: 32px; }
+  #doc-outline {
+    inset: auto 0 0;
+    width: 100%;
+    max-height: min(68dvh, 328px + env(safe-area-inset-bottom, 0px));
+    border-radius: 14px 14px 0 0;
+    border-bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .doc-outline-backdrop:not([hidden]) {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    touch-action: none;
+    background: rgba(24, 38, 45, 0.35);
+    backdrop-filter: blur(1px);
+  }
+  #doc-outline a { padding: 0.58rem 0.65rem; }
+}

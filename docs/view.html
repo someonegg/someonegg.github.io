@@ -13,7 +13,8 @@
   <meta name="apple-mobile-web-app-title" content="Ally" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <link rel="stylesheet" href="/immutable/vendor/katex.min.b64fc29eccc9d1202f58804f89ed7a9d648fe8b292c14ada509cc834c3f5fea4.css" />
-  <link rel="stylesheet" href="/immutable/assets/site/shell.bab93c909a40fc43216c31dc84d0b5e3342d51f46af1d59bee38b69b88019eb8.css" />
+  <link rel="stylesheet" href="/immutable/assets/site/shell.feca000422583e26f520c3de8e4367db2dae56c7a12d03ce1f607fe6343b0ec5.css" />
+  <link rel="stylesheet" href="/immutable/assets/site/doc-nav.85d5de84b8aeee65b9cace4fc3019bf24c447cfa2416259e942bfe7b51952fab.css" />
   <link rel="stylesheet" href="/immutable/assets/site/markdown.3e18838625b215e5ee9f74327bae8dc47a5553ab380453f540c205d811d0dce8.css" />
   <title>Docs Single View</title>
   <style>
@@ -111,7 +112,8 @@
   <script src="/immutable/vendor/marked-cjk-friendly.min.2f98315498cbeab39ca8c623c7b6cb69a633d59532e2f3854f472199f667b59b.js"></script>
   <script src="/immutable/vendor/katex.min.e6bfe5deebd4c7ccd272055bab63bd3ab2c73b907b6e6a22d352740a81381fd4.js"></script>
   <script src="/immutable/vendor/katex-auto-render.min.7b57d427ac6270677daf8d8380ded2cc73336f9149a167b8e1fe0d6ef66604ae.js"></script>
-  <script src="/immutable/assets/site/doc-viewer.c0e9e387d30ba3f25a7bd805c114fecd4fae2620a21db7a6abd13b321efd62d8.js"></script>
+  <script src="/immutable/assets/site/doc-nav.d4f2d13aefa2838c828f15bdbf603ad7086961aa8e3a624f924b262d344c7b16.js"></script>
+  <script src="/immutable/assets/site/doc-viewer.cc3257fbf54f2320cfb038cca3bf4a0311a869756d0a38c221e52fd95830f362.js"></script>
   <script>
     (function () {
       const viewerEl = document.getElementById("viewer");
@@ -170,7 +172,8 @@
           const resp = await fetch("./" + file, { cache: "no-cache" });
           if (!resp.ok) throw new Error("HTTP " + resp.status);
           const md = await resp.text();
-          renderMarkdown(md);
+          const diagramsReady = renderMarkdown(md);
+          initDocNav(viewerEl).refresh(diagramsReady);
 
           const firstHeading = viewerEl.querySelector(".markdown h1");
           if (firstHeading && firstHeading.textContent.trim()) {
