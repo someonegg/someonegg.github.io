@@ -184,6 +184,12 @@
       if (typeof cjkFriendly === "function") {
         instance.use(cjkFriendly());
       }
+      // Only delegate double tildes to the CJK and built-in tokenizers.
+      instance.use({ tokenizer: {
+        del(src) {
+          return src.startsWith("~~") ? false : undefined;
+        },
+      } });
       return (input) => instance.parse(input);
     }
     if (typeof markedLib.parse === "function") {
