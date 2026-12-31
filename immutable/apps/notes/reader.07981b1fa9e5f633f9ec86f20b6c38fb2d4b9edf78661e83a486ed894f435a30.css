@@ -44,7 +44,6 @@ footer,
 .title,
 .sources li > a,
 .demo-header,
-.diagram-heading,
 .lab-heading,
 .canvas-footer {
   display: flex;
@@ -68,9 +67,6 @@ header span {
   display: flex;
   align-items: center;
   gap: 9px;
-}
-header a:last-child {
-  text-align: right;
 }
 header a,
 nav a,
@@ -111,28 +107,6 @@ h1 em {
   color: var(--muted);
   font-size: 17px;
 }
-.experiment {
-  display: grid;
-  grid-template-columns: 61% 1fr;
-  align-items: stretch;
-  background: #f0f1e7;
-  border-radius: 14px;
-  overflow: hidden;
-}
-.scene {
-  display: block;
-  width: 100%;
-  height: 100%;
-  aspect-ratio: 720/390;
-  background: #d2e3df;
-}
-.controls {
-  padding: clamp(22px, 3vw, 42px);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-.kicker,
 .section-no,
 .mini-label,
 .small-label,
@@ -147,24 +121,10 @@ h2 {
   font: 700 clamp(25px, 2.45vw, 32px)/1.48 var(--serif);
   text-wrap: balance;
 }
-.controls h2 {
-  font-size: clamp(21px, 2vw, 27px);
-  margin: 10px 0;
-}
-.controls p,
-.feedback span {
-  font-size: 15px;
-  line-height: 1.75;
-}
-.choices,
 .tabs,
-.tab-row,
 .segmented {
   display: flex;
   gap: 7px;
-}
-.choices {
-  margin: 20px 0;
 }
 button {
   border: 1px solid #c0cfc2;
@@ -187,26 +147,13 @@ button:hover {
   outline-offset: 2px;
 }
 button[aria-pressed='true'],
-button[aria-selected='true'],
-button[aria-checked='true'] {
+button[aria-selected='true'] {
   background: var(--green);
   border-color: var(--green);
   color: white;
 }
-.choices button,
-.tabs button,
-.tab-row button {
+.tabs button {
   flex: 1;
-}
-.feedback {
-  display: grid;
-  gap: 4px;
-  border-top: 1px solid #ccd5c4;
-  padding-top: 15px;
-}
-.feedback strong {
-  font-size: 18px;
-  color: var(--rust);
 }
 nav {
   position: sticky;
@@ -239,12 +186,9 @@ nav [aria-current] {
   border-color: currentColor;
   font-weight: 650;
 }
-section,
-.assumption {
+section {
   max-width: 900px;
   margin: auto;
-}
-section {
   padding: 64px 0;
   scroll-margin-top: 62px;
 }
@@ -273,13 +217,6 @@ footer,
   color: var(--muted);
   line-height: 1.8;
 }
-.assumption a {
-  white-space: nowrap;
-}
-.assumption {
-  margin: 17px auto 0;
-  max-width: none;
-}
 h3 {
   font-size: 18px;
   line-height: 1.55;
@@ -292,8 +229,6 @@ h3 {
 .three,
 .concept-grid,
 .challenge-grid,
-.pipeline,
-.responsibilities,
 .system-flow,
 .lifecycle,
 .gaussian-intro {
@@ -304,8 +239,7 @@ h3 {
 }
 .three article,
 .concept-grid article,
-.challenge-grid article,
-.responsibilities > div {
+.challenge-grid article {
   border-top: 2px solid #9ab7a5;
   padding-top: 15px;
 }
@@ -320,9 +254,7 @@ article p,
 }
 .note,
 .checklist,
-.closing,
-.lab-explanation,
-.arch-takeaway {
+.lab-explanation {
   background: var(--mist);
   padding: 22px 26px;
   margin-top: 24px;
@@ -374,7 +306,6 @@ details > div {
   border-radius: 12px;
   margin-top: 28px;
 }
-.diagram-heading,
 .lab-heading {
   margin: 24px 0 14px;
   flex-wrap: wrap;
@@ -427,29 +358,9 @@ caption {
 .sources p {
   margin-top: 6px;
 }
-.closing {
-  font: 600 23px/1.65 var(--serif);
-}
-.closing span {
-  font: 14px system-ui;
-  color: var(--green);
-}
-.closing p {
-  margin-top: 10px;
-}
 @media (max-width: 1190px) {
-  .controls {
-    padding: 22px;
-  }
-  .experiment {
-    grid-template-columns: 58% 1fr;
-  }
   .title p {
     font-size: 15px;
-  }
-
-  .choices {
-    margin: 14px 0;
   }
 }
 @media (max-width: 900px) {
@@ -459,18 +370,6 @@ caption {
   }
   .title p {
     margin-top: 9px;
-  }
-  .experiment {
-    display: block;
-  }
-  .scene {
-    height: auto;
-  }
-  .controls {
-    padding: 22px 5%;
-  }
-  .feedback {
-    min-height: 80px;
   }
   .challenge-grid {
     grid-template-columns: 1fr 1fr;
@@ -496,22 +395,8 @@ caption {
   .title p {
     font-size: 14px;
   }
-  .controls {
-    padding: 18px;
-  }
-  .controls h2 {
-    margin: 5px 0;
-  }
-  .kicker,
   .section-no {
     font-size: 12px;
-  }
-  .feedback {
-    min-height: 90px;
-    padding-top: 11px;
-  }
-  .feedback span {
-    font-size: 14px;
   }
   nav {
     margin-top: 4px;
@@ -530,7 +415,6 @@ caption {
   .three,
   .challenge-grid,
   .concept-grid,
-  .pipeline,
   .system-flow,
   .lifecycle,
   .gaussian-intro {
@@ -541,9 +425,7 @@ caption {
   .lab,
   .note,
   .checklist,
-  .closing,
-  .lab-explanation,
-  .arch-takeaway {
+  .lab-explanation {
     padding: 16px;
   }
   .lab,
@@ -551,8 +433,7 @@ caption {
     margin-inline: -2vw;
   }
   .sources li > a,
-  .demo-header,
-  .diagram-heading {
+  .demo-header {
     align-items: start;
     flex-direction: column;
     gap: 8px;

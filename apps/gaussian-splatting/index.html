@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content="从人物抬手和相机转动看三维高斯如何投影、叠加和运动。" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64" />
+    <link rel="icon" href="/assets/icons/ally.svg" type="image/svg+xml" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#263d36" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Ally" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <title>高斯渲染 · Gaussian Splatting</title>
+    <link rel="stylesheet" href="/immutable/apps/notes/reader.07981b1fa9e5f633f9ec86f20b6c38fb2d4b9edf78661e83a486ed894f435a30.css" />
+    <link rel="stylesheet" href="/immutable/apps/gaussian-splatting/style.5bf0b16784084a89b34e0f6717de8afb93eee34481da4c8edf091b65b7ad18f8.css" />
+  </head>
+  <body id="top">
+    <a class="skip" href="#intro">跳到正文</a>
+    <header>
+      <a href="../index.html">←　返回索引</a>
+      <span
+        ><svg
+          width="21"
+          height="20"
+          viewBox="0 0 24 22"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          aria-hidden="true"
+        >
+          <path d="M12 5Q7 2 1 3V18Q8 17 12 20Q16 17 23 18V3Q17 2 12 5V20" /></svg
+        >图解笔记</span
+      >
+    </header>
+    <main>
+      <div class="title">
+        <h1>高斯渲染 <em lang="en">Gaussian Splatting</em></h1>
+        <p>用成千上万个半透明小椭球，把三维场景画到屏幕上</p>
+      </div>
+      <nav aria-label="章节导航">
+        <a href="#intro"><small>01</small>高斯基元</a>
+        <a href="#render"><small>02</small>渲染过程</a>
+        <a href="#motion"><small>03</small>动态场景</a>
+      </nav>
+      <section id="intro">
+        <div class="section-no">01 / 高斯基元</div>
+        <h2>用许多小椭球拼出三维场景</h2>
+        <div class="gaussian-intro">
+          <div>
+            <h3>一个基元带着什么信息？</h3>
+            <p>
+              传统三维渲染靠三角形网格拼出物体表面。高斯渲染换了一种思路：把整个场景拆成成千上万个半透明的彩色小椭球，从任意角度看过去，把它们压扁、叠在屏幕上，就能还原出连续的画面。
+            </p>
+            <p>
+              每个小椭球就是一个高斯基元，带着位置、大小、朝向、颜色和不透明度这几组参数。它的颜色在中心最浓，向外逐渐淡出，投影到屏幕上通常会覆盖好几个像素。
+            </p>
+          </div>
+          <svg viewBox="0 0 280 190" role="img" aria-labelledby="ellipsoid-title">
+            <title id="ellipsoid-title">有方向和尺度的三维高斯椭球示意</title>
+            <defs>
+              <radialGradient id="ellipsoid">
+                <stop stop-color="#669785" stop-opacity=".65" />
+                <stop offset="1" stop-color="#669785" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <path d="M35 141L238 56M137 173V25M43 61L239 151" stroke="#d1d8cf" stroke-width="1" />
+            <g transform="translate(140 98) rotate(-25)">
+              <ellipse rx="95" ry="46" fill="url(#ellipsoid)" />
+              <ellipse rx="72" ry="34" stroke="#789e8c" fill="none" />
+              <ellipse rx="72" ry="14" stroke="#789e8c" stroke-dasharray="3 4" fill="none" />
+              <ellipse rx="24" ry="34" stroke="#789e8c" fill="none" />
+            </g>
+            <circle cx="140" cy="98" r="3" fill="#386653" />
+            <path d="M145 98H208V120" fill="none" stroke="#789e8c" />
+            <text x="211" y="135" class="svg-tiny">中心位置</text>
+          </svg>
+        </div>
+        <div class="splat-demo interactive">
+          <div class="demo-header">
+            <div>
+              <span class="small-label">交互演示</span>
+              <h3>动手试一下：抬手和转相机有什么区别？</h3>
+            </div>
+            <div class="segmented" role="group" aria-label="显示方式">
+              <button type="button" data-view="points" aria-pressed="false">基元中心</button
+              ><button type="button" data-view="splats" aria-pressed="true">高斯叠加</button>
+            </div>
+          </div>
+          <canvas
+            id="splat-canvas"
+            width="920"
+            height="420"
+            role="img"
+            aria-label="由三维基元组成的简化人物，调整动作或相机后更新投影"
+            >交互示意需启用 JavaScript：高斯基元随动作移动，再由当前相机投影到屏幕。</canvas
+          >
+          <div class="canvas-footer">
+            <span><i class="dot"></i> <span id="primitive-count">—</span> 个示意基元</span
+            ><span>程序化示意 · 柔边椭圆模拟高斯投影</span>
+          </div>
+          <div class="demo-controls">
+            <label for="pose"
+              >抬手进度 <output id="pose-value" for="pose">25%</output
+              ><input id="pose" type="range" min="0" max="100" value="25" /></label
+            ><label for="camera"
+              >相机方位 <output id="camera-value" for="camera">−15°</output
+              ><input id="camera" type="range" min="-75" max="75" value="-15" /></label
+            ><button id="reset-demo" type="button">重置视角与动作</button>
+          </div>
+          <p class="demo-caption">
+            先切换右上角的显示方式：在“基元中心”下只能看到稀疏的点，切回“高斯叠加”就能看到柔边椭圆如何融合成完整轮廓。再分别拖动两个滑块：抬手会改动手臂上基元的位置，转动相机时人物姿态不变，只重算它们在屏幕上的投影。
+          </p>
+        </div>
+      </section>
+      <section id="render">
+        <div class="section-no">02 / 渲染过程</div>
+        <h2>一帧画面是怎么画出来的？</h2>
+        <p>确定好所有椭球在这一帧的位置和相机视角后，渲染器按三步把它们画到屏幕上。</p>
+        <div class="three render-steps">
+          <article>
+            <span class="mini-no">01 / 投影</span>
+            <h3>三维椭球压成二维椭圆</h3>
+            <p>按当前相机参数算出每个椭球落在屏幕上的位置和形状；为了表现反光等效果，颜色也可以随观察方向微调。</p>
+          </article>
+          <article>
+            <span class="mini-no">02 / 排序</span>
+            <h3>分块并排好前后顺序</h3>
+            <p>把屏幕划分成小块，找出每块会被哪些椭圆盖住，再按离相机的远近排好次序。半透明物体必须排准顺序，叠出来的颜色才对。</p>
+          </article>
+          <article>
+            <span class="mini-no">03 / 混合</span>
+            <h3>由近到远叠加颜色</h3>
+            <p>从离相机最近的椭圆开始往后混合：前面的椭圆挡住一部分光，剩下的透射率决定后面椭圆能透出多少颜色。</p>
+          </article>
+        </div>
+        <p class="source-note">
+          静态场景的经典方法出自
+          <a href="https://arxiv.org/abs/2308.04079" target="_blank" rel="noopener"
+            >3D Gaussian Splatting 原始论文 ↗</a
+          >，后续各种工程实现主要在排序精度和分块加速上做权衡。
+        </p>
+      </section>
+      <section id="motion">
+        <div class="section-no">03 / 动态场景</div>
+        <h2>怎么让人物动起来？</h2>
+        <p>
+          回到刚才的抬手演示：手臂能抬起来，是因为附着在手臂上的那批基元跟着改变了位置和朝向。在真实系统里，控制成千上万个基元随时间运动，主要有三种做法。
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">驱动方式</th>
+                <th scope="col">每帧做什么</th>
+                <th scope="col">主要取舍</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">骨骼驱动</th>
+                <td>像传统角色动画一样，按骨骼变换和权重带动绑定的基元</td>
+                <td>动作好编辑、易复用；衣服褶皱等非刚性细节需要额外补偿</td>
+              </tr>
+              <tr>
+                <th scope="row">神经形变</th>
+                <td>把时间或姿态送进神经网络，直接预测每个基元的位移和旋转</td>
+                <td>擅长表达布料、表情等软体变化；每帧多了一笔网络推理开销</td>
+              </tr>
+              <tr>
+                <th scope="row">预计算动态片段</th>
+                <td>提前算好或压缩好各时刻的数据，播放时直接读取插值</td>
+                <td>运行时最省算力；文件体积大，事后难改动作</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="lifecycle">
+          <div>
+            <span class="small-label">离线准备 · 一次或按需</span>
+            <h3>重建与拟合</h3>
+            <p>从照片、视频或生成模型里得到可保存的高斯资产，并准备好骨骼绑定或形变网络。</p>
+          </div>
+          <span class="life-arrow" aria-hidden="true">→</span>
+          <div>
+            <span class="small-label">运行时 · 每帧执行</span>
+            <h3>更新姿态 → 投影 → 混合</h3>
+            <p>
+              加载资产后，先按当前动作更新基元参数，再交给渲染器投影和混合。画面流畅度主要取决于基元总数、它们在屏幕上盖住的面积，以及排序混合的耗时。
+            </p>
+          </div>
+        </div>
+      </section>
+      <footer><a href="../world-models/index.html#expansion">世界模型 · 场景扩展</a><a href="#top">回到顶部 ↑</a></footer>
+    </main>
+    <script src="/immutable/apps/notes/reader.5824ccdefdaab2153326211c90c2eb8787d8be89cf1de453bb7c825288dc9b42.js"></script>
+    <script src="/immutable/apps/gaussian-splatting/script.2b971f82f67b99b966d82c3e2f67d0136b8131cb907f2c85b071490dad95f12c.js"></script>
+  </body>
+</html>

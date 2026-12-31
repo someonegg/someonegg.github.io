@@ -9,4 +9,5 @@
 ## Visual Guides
 
 - [[world-models/index.html]] World Models
+- [[gaussian-splatting/index.html]] Gaussian Splatting
 - [[formal-logic/index.html]] Formal Logic

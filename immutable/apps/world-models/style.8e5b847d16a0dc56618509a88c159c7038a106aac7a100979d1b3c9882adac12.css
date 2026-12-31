@@ -1,0 +1,76 @@
+.shots {
+  max-width: 620px;
+  margin: 24px auto;
+}
+.shots svg {
+  display: block;
+  width: 100%;
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+#gaussian {
+  scroll-margin-top: 80px;
+}
+.route-list article {
+  display: grid;
+  grid-template-columns: 62px 1fr;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding: 21px 0;
+}
+.route-mark {
+  color: var(--green);
+  font:
+    italic 38px Georgia,
+    serif;
+}
+.route-sub {
+  color: var(--green);
+  font-size: 15px;
+}
+.route-list p {
+  margin: 5px 0;
+}
+.tags,
+.challenge-grid article span {
+  font-size: 14px;
+  color: var(--muted);
+}
+.tags a {
+  margin-right: 16px;
+}
+.svg-small {
+  fill: var(--ink);
+  font-size: 19px;
+}
+.expansion-figure svg {
+  display: block;
+  width: 100%;
+  border-radius: 6px;
+  margin: 18px 0 8px;
+}
+.expansion-flow {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+  color: var(--green);
+  font-size: 15px;
+}
+@media (max-width: 680px) {
+  .route-list article {
+    grid-template-columns: 35px 1fr;
+  }
+  .architecture {
+    table-layout: fixed;
+  }
+  .architecture th {
+    white-space: normal;
+  }
+  .expansion-figure {
+    overflow: auto;
+  }
+  .expansion-figure svg {
+    min-width: 590px;
+  }
+}

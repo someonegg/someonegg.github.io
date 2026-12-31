@@ -1,19 +1,3 @@
-[role='switch'] {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-}
-[role='switch']:after {
-  content: '';
-  width: 30px;
-  height: 18px;
-  border-radius: 12px;
-  background: radial-gradient(circle at 9px, #fff 6px, transparent 7px) #97a39d;
-}
-[aria-checked='true']:after {
-  background: radial-gradient(circle at 21px, var(--green) 6px, transparent 7px) white;
-}
 .status {
   color: var(--green);
   font-weight: 600;
@@ -53,10 +37,6 @@
   color: #883b1b;
   font-weight: 600;
 }
-.current {
-  outline: 2px solid #3176a4;
-  outline-offset: -2px;
-}
 .table-key {
   display: flex;
   gap: 12px;
@@ -67,10 +47,6 @@
   width: 13px;
   height: 13px;
   margin-right: 5px;
-}
-#scene-row {
-  margin: 12px 0;
-  color: #2b6488;
 }
 .law-list article {
   display: grid;
