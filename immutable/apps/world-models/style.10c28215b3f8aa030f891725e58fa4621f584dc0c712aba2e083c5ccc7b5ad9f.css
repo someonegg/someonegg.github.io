@@ -11,6 +11,10 @@
 #gaussian {
   scroll-margin-top: 80px;
 }
+.math .equation {
+  margin: 12px 0;
+  font-size: 20px;
+}
 .route-list article {
   display: grid;
   grid-template-columns: 62px 1fr;
@@ -39,38 +43,59 @@
 .tags a {
   margin-right: 16px;
 }
-.svg-small {
-  fill: var(--ink);
-  font-size: 19px;
+.map-figure {
+  margin: 24px 0;
 }
-.expansion-figure svg {
+.map-figure svg {
   display: block;
   width: 100%;
-  border-radius: 6px;
-  margin: 18px 0 8px;
+  border-radius: 8px;
+  margin-bottom: 8px;
 }
-.expansion-flow {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-top: 24px;
-  color: var(--green);
+.axis-label {
+  fill: var(--muted);
+  font-size: 13px;
+}
+.axis-title {
+  fill: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.node-title {
+  fill: var(--ink);
   font-size: 15px;
+  font-weight: 650;
+}
+.node-title.muted {
+  fill: var(--muted);
+  font-weight: 550;
+}
+.node-sub {
+  fill: var(--muted);
+  font-size: 13px;
+}
+.architecture th small {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 13px;
 }
 @media (max-width: 680px) {
   .route-list article {
     grid-template-columns: 35px 1fr;
   }
-  .architecture {
+  .architecture,
+  .compare {
     table-layout: fixed;
   }
-  .architecture th {
+  .architecture th,
+  .compare th {
     white-space: normal;
   }
-  .expansion-figure {
+  .map-figure {
     overflow: auto;
   }
-  .expansion-figure svg {
-    min-width: 590px;
+  .map-figure svg {
+    min-width: 640px;
   }
 }
